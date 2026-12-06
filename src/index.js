@@ -1,5 +1,8 @@
+
 import express from 'express';
+
 import usuarioRoutes from './routes/usuario.routes.js';
+import { manejarErrores } from './middleware/error.middleware.js';
 
 const app = express();
 
@@ -14,6 +17,9 @@ app.get('/', (req, res) => {
 
 // Rutas de usuarios
 app.use('/api/usuarios', usuarioRoutes);
+
+// Middleware centralizado de errores
+app.use(manejarErrores);
 
 const PORT = process.env.PORT || 3000;
 
