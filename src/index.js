@@ -2,6 +2,8 @@
 import express from 'express';
 
 import usuarioRoutes from './routes/usuario.routes.js';
+import telefonoRoutes from './routes/telefono.routes.js';
+
 import { manejarErrores } from './middleware/error.middleware.js';
 
 const app = express();
@@ -17,6 +19,9 @@ app.get('/', (req, res) => {
 
 // Rutas de usuarios
 app.use('/api/usuarios', usuarioRoutes);
+
+// Rutas de teléfonos
+app.use('/api/telefonos', telefonoRoutes);
 
 // Middleware centralizado de errores
 app.use(manejarErrores);
