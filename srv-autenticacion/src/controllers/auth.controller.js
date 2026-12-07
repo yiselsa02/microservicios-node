@@ -1,6 +1,6 @@
 ﻿import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt, createHash } from 'node:crypto';
 
 import {
     buscarPorCorreo,
@@ -9,20 +9,64 @@ import {
     crearUsuario,
     guardarTokenVerificacion,
     verificarCorreo,
-    crearUsuarioOAuth
+    crearUsuarioOAuth,
+    vincularProveedorPorCorreo,
+    guardarEstadoOAuth,
+    consumirEstadoOAuth,
+    guardarCodigoOAuth,
+    consumirCodigoOAuth,
+    buscarCodigoVerificacion,
+    incrementarIntentosVerificacion,
+    verificarCorreoConCodigo
 } from '../repositories/usuario.repository.js';
 
 import {
     validarRegistro,
-    validarLogin
+    validarLogin,
+    validarCodigoVerificacion
 } from '../validators/auth.validator.js';
 
 import { enviarCorreoVerificacion } from '../services/email.service.js';
+
 import {
-    verificarGoogle,
-    verificarFacebook
+    obtenerUrlGoogle,
+    obtenerUrlFacebook,
+    intercambiarCodigoGoogle,
+    intercambiarCodigoFacebook
 } from '../services/oauth.service.js';
 
+// GENERAR HASH SHA-256
+function generarHash(valor) {
+    return createHash('sha256').update(valor).digest('hex');
+}
+
+const hashContrasenaInexistente = bcrypt.hash(
+    randomBytes(32).toString('hex'),
+    12
+);
+
+const estrategiasOAuth = {
+    google: {
+        url: obtenerUrlGoogle,
+        intercambiar: intercambiarCodigoGoogle
+    },
+    facebook: {
+        url: obtenerUrlFacebook,
+        intercambiar: intercambiarCodigoFacebook
+    }
+};
+
+const estrategiaLoginLocal = {
+    async autenticar(correo, contrasena) {
+        const usuario = await buscarPorCorreo(correo);
+        const hashComparacion = usuario?.contrasena ||
+            await hashContrasenaInexistente;
+        const valido = await bcrypt.compare(contrasena, hashComparacion);
+        return valido ? usuario : null;
+    }
+};
+
+// GENERAR JWT
 function generarJWT(usuario) {
     if (!process.env.JWT_SECRET) {
         throw new Error('JWT_SECRET no está configurada.');
@@ -31,41 +75,14 @@ function generarJWT(usuario) {
     return jwt.sign(
         { id: usuario.id, correo: usuario.correo },
         process.env.JWT_SECRET,
-        { expiresIn: '2h' }
+        { expiresIn: process.env.JWT_EXPIRES_IN || '2h' }
     );
 }
 
-async function procesarOAuth(datos, proveedor) {
-    let usuario = await buscarPorProveedor(
-        proveedor,
-        datos.proveedorId
-    );
-
-    if (!usuario) {
-        const existente = await buscarPorCorreo(datos.correo);
-
-        if (existente) {
-            // No vinculamos automáticamente cuentas existentes.
-            throw new Error(
-                'Ya existe una cuenta con ese correo. Inicia sesión con ella.'
-            );
-        }
-
-        usuario = await crearUsuarioOAuth({
-            ...datos,
-            proveedor
-        });
-    }
-
-    return {
-        usuario,
-        token: generarJWT(usuario)
-    };
-}
-
+// REGISTRAR USUARIO CON CORREO Y CONTRASEÑA
 export async function registrar(req, res) {
     try {
-        const errores = validarRegistro(req.body);
+        const errores = validarRegistro(req.body || {});
 
         if (errores.length) {
             return res.status(400).json({
@@ -79,7 +96,8 @@ export async function registrar(req, res) {
 
         if (await buscarPorCorreo(correo)) {
             return res.status(409).json({
-                error: 'El correo ya está registrado.'
+                error: 'El correo ya está registrado.',
+                detalles: []
             });
         }
 
@@ -92,9 +110,17 @@ export async function registrar(req, res) {
         });
 
         const token = randomBytes(32).toString('hex');
-        const expiracion = new Date(Date.now() + 86400000);
+        const codigo = String(randomInt(0, 100000000)).padStart(8, '0');
+        const tokenExpiracion = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        const codigoExpiracion = new Date(Date.now() + 15 * 60 * 1000);
 
-        await guardarTokenVerificacion(usuario.id, token, expiracion);
+        await guardarTokenVerificacion(
+            usuario.id,
+            generarHash(token),
+            tokenExpiracion,
+            await bcrypt.hash(codigo, 10),
+            codigoExpiracion
+        );
 
         const baseUrl = (
             process.env.API_URL || 'http://localhost:3001'
@@ -103,7 +129,8 @@ export async function registrar(req, res) {
         await enviarCorreoVerificacion({
             nombre,
             correo,
-            enlace: `${baseUrl}/api/auth/verificar-correo?token=${token}`
+            enlace: `${baseUrl}/api/auth/verificar-correo?token=${token}`,
+            codigo
         });
 
         return res.status(201).json({
@@ -114,15 +141,24 @@ export async function registrar(req, res) {
     } catch (error) {
         console.error('Registro:', error.message);
 
+        if (error.code === '23505') {
+            return res.status(409).json({
+                error: 'El correo ya está registrado.',
+                detalles: []
+            });
+        }
+
         return res.status(500).json({
-            error: 'No se pudo completar el registro. Revisa la configuración del correo.'
+            error: 'No se pudo completar el registro.',
+            detalles: []
         });
     }
 }
 
+// INICIAR SESIÓN LOCAL
 export async function iniciarSesion(req, res) {
     try {
-        const errores = validarLogin(req.body);
+        const errores = validarLogin(req.body || {});
 
         if (errores.length) {
             return res.status(400).json({
@@ -132,21 +168,21 @@ export async function iniciarSesion(req, res) {
         }
 
         const correo = req.body.correo.trim().toLowerCase();
-        const usuario = await buscarPorCorreo(correo);
-
-        if (
-            !usuario ||
-            !usuario.contrasena ||
-            !(await bcrypt.compare(req.body.contrasena, usuario.contrasena))
-        ) {
+        const usuario = await estrategiaLoginLocal.autenticar(
+            correo,
+            req.body.contrasena
+        );
+        if (!usuario) {
             return res.status(401).json({
-                error: 'Correo o contraseña incorrectos.'
+                error: 'Correo o contraseña incorrectos.',
+                detalles: []
             });
         }
 
         if (!usuario.correo_verificado) {
             return res.status(403).json({
-                error: 'Debes verificar tu correo antes de iniciar sesión.'
+                error: 'Debes verificar tu correo antes de iniciar sesión.',
+                detalles: []
             });
         }
 
@@ -164,26 +200,30 @@ export async function iniciarSesion(req, res) {
         console.error('Login:', error.message);
 
         return res.status(500).json({
-            error: 'Error interno al iniciar sesión.'
+            error: 'Error interno al iniciar sesión.',
+            detalles: []
         });
     }
 }
 
+// VERIFICAR CORREO
 export async function confirmarCorreo(req, res) {
     try {
         const token = req.query.token;
 
-        if (!token) {
+        if (typeof token !== 'string' || !token) {
             return res.status(400).json({
-                error: 'Falta el token de verificación.'
+                error: 'Falta el token de verificación.',
+                detalles: []
             });
         }
 
-        const usuario = await verificarCorreo(token);
+        const usuario = await verificarCorreo(generarHash(token));
 
         if (!usuario) {
             return res.status(400).json({
-                error: 'Token inválido o expirado.'
+                error: 'Token inválido o expirado.',
+                detalles: []
             });
         }
 
@@ -196,68 +236,355 @@ export async function confirmarCorreo(req, res) {
         console.error('Verificación:', error.message);
 
         return res.status(500).json({
-            error: 'No se pudo verificar el correo.'
+            error: 'No se pudo verificar el correo.',
+            detalles: []
         });
     }
 }
 
-export async function loginGoogle(req, res) {
+// REENVIAR CORREO DE VERIFICACIÓN
+export async function reenviarVerificacion(req, res) {
     try {
-        if (!req.body.idToken) {
+        const correo = typeof req.body?.correo === 'string'
+            ? req.body.correo.trim().toLowerCase()
+            : '';
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
             return res.status(400).json({
-                error: 'Se requiere idToken.'
+                error: 'El correo electrónico no es válido.',
+                detalles: []
             });
         }
 
-        const datos = await verificarGoogle(req.body.idToken);
-        const resultado = await procesarOAuth(datos, 'google');
+        const usuario = await buscarPorCorreo(correo);
 
-        return res.status(200).json({
-            mensaje: 'Autenticación con Google exitosa.',
-            ...resultado
-        });
-
-    } catch (error) {
-        console.error('Google:', error.message);
-
-        return res.status(401).json({
-            error: error.message
-        });
-    }
-}
-
-export async function loginFacebook(req, res) {
-    try {
-        if (!req.body.accessToken) {
-            return res.status(400).json({
-                error: 'Se requiere accessToken.'
+        // Respuesta genérica para no revelar qué correos están registrados.
+        if (
+            !usuario ||
+            usuario.correo_verificado ||
+            usuario.proveedor !== 'local'
+        ) {
+            return res.status(200).json({
+                mensaje: 'Si la cuenta necesita verificación, se enviará un correo.'
             });
         }
 
-        const datos = await verificarFacebook(req.body.accessToken);
-        const resultado = await procesarOAuth(datos, 'facebook');
+        const token = randomBytes(32).toString('hex');
+        const codigo = String(randomInt(0, 100000000)).padStart(8, '0');
+        const tokenExpiracion = new Date(Date.now() + 24 * 60 * 60 * 1000);
+        const codigoExpiracion = new Date(Date.now() + 15 * 60 * 1000);
+
+        await guardarTokenVerificacion(
+            usuario.id,
+            generarHash(token),
+            tokenExpiracion,
+            await bcrypt.hash(codigo, 10),
+            codigoExpiracion
+        );
+
+        const baseUrl = (
+            process.env.API_URL || 'http://localhost:3001'
+        ).replace(/\/$/, '');
+
+        await enviarCorreoVerificacion({
+            nombre: usuario.nombre,
+            correo: usuario.correo,
+            enlace: `${baseUrl}/api/auth/verificar-correo?token=${token}`,
+            codigo
+        });
 
         return res.status(200).json({
-            mensaje: 'Autenticación con Facebook exitosa.',
-            ...resultado
+            mensaje: 'Si la cuenta necesita verificación, se enviará un correo.'
         });
 
     } catch (error) {
-        console.error('Facebook:', error.message);
+        console.error('Reenvío de verificación:', error.message);
 
-        return res.status(401).json({
-            error: error.message
+        return res.status(500).json({
+            error: 'No se pudo reenviar el correo de verificación.',
+            detalles: []
         });
     }
 }
 
+export async function confirmarCodigo(req, res) {
+    try {
+        const errores = validarCodigoVerificacion(req.body || {});
+        if (errores.length) {
+            return res.status(400).json({ error: 'Datos incorrectos.', detalles: errores });
+        }
+
+        const correo = req.body.correo.trim().toLowerCase();
+        const registro = await buscarCodigoVerificacion(correo);
+        if (!registro || !registro.codigo_verificacion_hash ||
+            new Date(registro.codigo_verificacion_expiracion) <= new Date() ||
+            registro.intentos_verificacion >= 5) {
+            return res.status(400).json({
+                error: 'El código es inválido, expiró o ya no está disponible.',
+                detalles: []
+            });
+        }
+
+        const coincide = await bcrypt.compare(
+            req.body.codigo,
+            registro.codigo_verificacion_hash
+        );
+        if (!coincide) {
+            await incrementarIntentosVerificacion(registro.id);
+            return res.status(400).json({
+                error: 'El código es inválido, expiró o ya no está disponible.',
+                detalles: []
+            });
+        }
+
+        const usuario = await verificarCorreoConCodigo(
+            registro.id,
+            registro.codigo_verificacion_hash
+        );
+        if (!usuario) {
+            return res.status(400).json({
+                error: 'El código es inválido, expiró o ya no está disponible.',
+                detalles: []
+            });
+        }
+        return res.status(200).json({
+            mensaje: 'Correo verificado correctamente.',
+            usuario
+        });
+    } catch (error) {
+        console.error('Verificación por código:', error.message);
+        return res.status(500).json({
+            error: 'No se pudo verificar el correo.',
+            detalles: []
+        });
+    }
+}
+
+// PROCESAR IDENTIDAD DEVUELTA POR GOOGLE O FACEBOOK
+async function procesarOAuth(datos, proveedor) {
+    const correo = typeof datos.correo === 'string'
+        ? datos.correo.trim().toLowerCase()
+        : '';
+    if (typeof datos.proveedorId !== 'string' ||
+        !datos.proveedorId || datos.proveedorId.length > 255 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+        throw new Error('El proveedor no devolvió una identidad válida.');
+    }
+
+    datos = { ...datos, correo };
+    let usuario = await buscarPorProveedor(
+        proveedor,
+        datos.proveedorId
+    );
+
+    if (usuario) {
+        return usuario;
+    }
+
+    const existente = await buscarPorCorreo(datos.correo);
+
+    if (existente) {
+        usuario = await vincularProveedorPorCorreo({
+            correo: datos.correo,
+            proveedor,
+            proveedorId: datos.proveedorId
+        });
+
+        if (!usuario) {
+            throw new Error('No se pudo vincular la cuenta.');
+        }
+
+        return usuario;
+    }
+
+    return await crearUsuarioOAuth({
+        ...datos,
+        proveedor
+    });
+}
+
+// INICIAR EL PROCESO OAUTH
+async function iniciarOAuth(proveedor, req, res) {
+    try {
+        const estado = randomBytes(32).toString('hex');
+        const estadoHash = generarHash(estado);
+        const expiracion = new Date(Date.now() + 10 * 60 * 1000);
+
+        await guardarEstadoOAuth(proveedor, estadoHash, expiracion);
+
+        const url = estrategiasOAuth[proveedor].url(estado);
+
+        return res.redirect(url);
+
+    } catch (error) {
+        console.error(`Inicio OAuth ${proveedor}:`, error.message);
+
+        return res.status(500).json({
+            error: `No se pudo iniciar la autenticación con ${proveedor}.`,
+            detalles: []
+        });
+    }
+}
+
+export async function iniciarGoogle(req, res) {
+    return iniciarOAuth('google', req, res);
+}
+
+export async function iniciarFacebook(req, res) {
+    return iniciarOAuth('facebook', req, res);
+}
+
+// PROCESAR EL CALLBACK DE GOOGLE O FACEBOOK
+async function callbackOAuth(proveedor, req, res) {
+    try {
+        const { code, state, error: errorProveedor } = req.query;
+
+        if (typeof state !== 'string' || !state) {
+            return res.status(400).json({
+                error: 'Estado OAuth faltante o inválido.',
+                detalles: []
+            });
+        }
+
+        const estadoValido = await consumirEstadoOAuth(
+            proveedor,
+            generarHash(state)
+        );
+
+        if (!estadoValido) {
+            return res.status(400).json({
+                error: 'El estado OAuth es inválido, expiró o ya fue utilizado.',
+                detalles: []
+            });
+        }
+
+        if (errorProveedor) {
+            return res.status(400).json({
+                error: 'El proveedor rechazó la autenticación.',
+                detalles: []
+            });
+        }
+
+        if (typeof code !== 'string' || !code) {
+            return res.status(400).json({
+                error: 'El proveedor no devolvió un código de autorización.',
+                detalles: []
+            });
+        }
+
+        const datos = await estrategiasOAuth[proveedor].intercambiar(code);
+
+        const usuario = await procesarOAuth(datos, proveedor);
+
+        // Código temporal de un solo uso; el JWT se entrega después.
+        const codigo = randomBytes(32).toString('hex');
+        const codigoHash = generarHash(codigo);
+        const expiracion = new Date(Date.now() + 5 * 60 * 1000);
+
+        await guardarCodigoOAuth(usuario.id, codigoHash, expiracion);
+
+        const baseUrl = (
+            process.env.API_URL || 'http://localhost:3001'
+        ).replace(/\/$/, '');
+
+        const destino = process.env.APP_REDIRECT_URL?.trim() ||
+            `${baseUrl}/api/auth/oauth/resultado`;
+        const urlDestino = new URL(destino);
+        urlDestino.searchParams.set('code', codigo);
+        return res.redirect(urlDestino.toString());
+
+    } catch (error) {
+        console.error(`Callback OAuth ${proveedor}:`, error.message);
+
+        return res.status(error.status || 502).json({
+            error: error.status ? error.message : 'No se pudo completar la autenticación.',
+            detalles: []
+        });
+    }
+}
+
+export async function callbackGoogle(req, res) {
+    return callbackOAuth('google', req, res);
+}
+
+export async function callbackFacebook(req, res) {
+    return callbackOAuth('facebook', req, res);
+}
+
+// DESTINO POR DEFECTO PARA MOSTRAR EL CÓDIGO TEMPORAL DE OAUTH
+export async function resultadoOAuth(req, res) {
+    const codigo = req.query.code;
+
+    if (typeof codigo !== 'string' || !codigo) {
+        return res.status(400).json({
+            error: 'No se recibió el código temporal de autorización.',
+            detalles: []
+        });
+    }
+
+    return res.status(200).json({
+        mensaje: 'Autorización completada. Envía este código a POST /api/auth/oauth/token.',
+        codigo
+    });
+}
+
+// INTERCAMBIAR EL CÓDIGO TEMPORAL POR UN JWT
+export async function intercambiarCodigoOAuth(req, res) {
+    try {
+        const codigo = req.body.codigo;
+
+        if (typeof codigo !== 'string' || !codigo) {
+            return res.status(400).json({
+                error: 'El código temporal es obligatorio.',
+                detalles: []
+            });
+        }
+
+        const resultado = await consumirCodigoOAuth(
+            generarHash(codigo)
+        );
+
+        if (!resultado) {
+            return res.status(401).json({
+                error: 'El código es inválido, expiró o ya fue utilizado.',
+                detalles: []
+            });
+        }
+
+        const usuario = await buscarPorId(resultado.usuario_id);
+
+        if (!usuario) {
+            return res.status(404).json({
+                error: 'No se encontró el usuario asociado al código.',
+                detalles: []
+            });
+        }
+
+        return res.status(200).json({
+            mensaje: 'Autenticación OAuth exitosa.',
+            token: generarJWT(usuario),
+            usuario
+        });
+
+    } catch (error) {
+        console.error('Intercambio OAuth:', error.message);
+
+        return res.status(500).json({
+            error: 'No se pudo intercambiar el código de autorización.',
+            detalles: []
+        });
+    }
+}
+
+// CONSULTAR PERFIL DEL USUARIO AUTENTICADO
 export async function obtenerPerfil(req, res) {
     try {
         const usuario = await buscarPorId(req.usuario.id);
 
         if (!usuario) {
             return res.status(404).json({
-                error: 'Usuario no encontrado.'
+                error: 'Usuario no encontrado.',
+                detalles: []
             });
         }
 
@@ -267,7 +594,8 @@ export async function obtenerPerfil(req, res) {
         console.error('Perfil:', error.message);
 
         return res.status(500).json({
-            error: 'No se pudo consultar el perfil.'
+            error: 'No se pudo consultar el perfil.',
+            detalles: []
         });
     }
 }

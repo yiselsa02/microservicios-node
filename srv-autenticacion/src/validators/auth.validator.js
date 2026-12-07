@@ -1,35 +1,73 @@
-﻿export function validarRegistro(datos) {
+const validarNombre = (datos) => {
+    if (typeof datos.nombre !== 'string' || datos.nombre.trim().length < 2 ||
+        datos.nombre.trim().length > 100) {
+        return 'El nombre debe tener entre 2 y 100 caracteres.';
+    }
+    return null;
+};
+
+const validarCorreo = (datos) => {
+    if (typeof datos.correo !== 'string' ||
+        datos.correo.trim().length > 320 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo.trim())) {
+        return 'El correo electrónico no es válido.';
+    }
+    return null;
+};
+
+const validarContrasenaFuerte = (datos) => {
+    const { contrasena } = datos;
+    if (typeof contrasena !== 'string' || contrasena.length < 12 ||
+        Buffer.byteLength(contrasena, 'utf8') > 72 ||
+        !/[a-z]/.test(contrasena) || !/[A-Z]/.test(contrasena) ||
+        !/\d/.test(contrasena) || !/[^A-Za-z0-9]/.test(contrasena)) {
+        return 'La contraseña debe tener entre 12 y 72 bytes e incluir mayúscula, minúscula, número y símbolo.';
+    }
+    return null;
+};
+
+const validarCampoLogin = (datos) => {
     const errores = [];
-
-    const nombre = datos.nombre?.trim();
-    const correo = datos.correo?.trim();
-    const contrasena = datos.contrasena;
-
-    if (!nombre || nombre.length < 2 || nombre.length > 100) {
-        errores.push('El nombre debe tener entre 2 y 100 caracteres.');
-    }
-
-    if (!correo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
-        errores.push('El correo electrónico no es válido.');
-    }
-
-    if (typeof contrasena !== 'string' || contrasena.length < 8) {
-        errores.push('La contraseña debe tener mínimo 8 caracteres.');
-    }
-
-    return errores;
-}
-
-export function validarLogin(datos) {
-    const errores = [];
-
     if (typeof datos.correo !== 'string' || !datos.correo.trim()) {
         errores.push('El correo es obligatorio.');
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo.trim())) {
+        errores.push('El correo electrónico no es válido.');
     }
-
     if (typeof datos.contrasena !== 'string' || !datos.contrasena) {
         errores.push('La contraseña es obligatoria.');
     }
+    return errores;
+};
 
+function ejecutarCadena(datos, validaciones) {
+    return validaciones
+        .map((validar) => validar(datos))
+        .flatMap((resultado) => Array.isArray(resultado) ? resultado : [resultado])
+        .filter(Boolean);
+}
+
+// Chain of Responsibility: cada validador aporta sus errores sin detener la cadena.
+export function validarRegistro(datos = {}) {
+    return ejecutarCadena(datos, [
+        validarNombre,
+        validarCorreo,
+        validarContrasenaFuerte
+    ]);
+}
+
+export function validarLogin(datos = {}) {
+    return ejecutarCadena(datos, [validarCampoLogin]);
+}
+
+export function validarCodigoVerificacion(datos = {}) {
+    const errores = [];
+    if (typeof datos.correo !== 'string' ||
+        datos.correo.trim().length > 320 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo.trim())) {
+        errores.push('El correo electrónico no es válido.');
+    }
+    if (typeof datos.codigo !== 'string' || !/^\d{8}$/.test(datos.codigo)) {
+        errores.push('El código debe contener exactamente 8 dígitos.');
+    }
     return errores;
 }

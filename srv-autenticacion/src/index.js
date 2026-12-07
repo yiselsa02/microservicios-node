@@ -19,7 +19,28 @@ app.use('/api/auth', authRoutes);
 
 app.use((req, res) => {
     res.status(404).json({
-        error: 'Ruta no encontrada.'
+        error: 'Ruta no encontrada.',
+        detalles: []
+    });
+});
+
+app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+
+    const status = Number.isInteger(error.status) &&
+        error.status >= 400 && error.status < 600
+        ? error.status
+        : 500;
+    const mensaje = status === 400
+        ? 'La solicitud no tiene un formato válido.'
+        : status >= 500
+            ? 'Error interno del servidor.'
+            : error.message || 'No se pudo completar la solicitud.';
+
+    if (status >= 500) console.error('Error no controlado:', error.message);
+    return res.status(status).json({
+        error: mensaje,
+        detalles: []
     });
 });
 
