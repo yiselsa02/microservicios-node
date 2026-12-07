@@ -4,9 +4,10 @@ export const verificarToken = (req, res, next) => {
     const autorizacion = req.headers.authorization;
 
     if (!autorizacion || !autorizacion.startsWith('Bearer ')) {
-        return res.status(401).json({
-            error: 'No se proporcionó un token de autenticación.'
-        });
+        const error = new Error('No se proporcionó un token de autenticación.');
+        error.status = 401;
+        error.detalles = [];
+        return next(error);
     }
 
     const token = autorizacion.split(' ')[1];
@@ -15,8 +16,9 @@ export const verificarToken = (req, res, next) => {
         req.usuario = jwt.verify(token, process.env.JWT_SECRET);
         next();
     } catch {
-        return res.status(401).json({
-            error: 'Token inválido o expirado.'
-        });
+        const error = new Error('Token inválido o expirado.');
+        error.status = 401;
+        error.detalles = [];
+        next(error);
     }
 };

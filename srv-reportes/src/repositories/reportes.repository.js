@@ -1,3 +1,7 @@
-﻿export const reportesRepository = {
-    descripcion: 'Los datos se consultan mediante el microservicio de gestión.'
+import { gestionHttpAdapter } from '../services/gestion.service.js';
+
+export const reportesRepository = {
+    obtenerPersonas(autorizacion) {
+        return gestionHttpAdapter.obtenerPersonas(autorizacion);
+    }
 };

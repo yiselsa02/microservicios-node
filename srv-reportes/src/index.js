@@ -1,16 +1,17 @@
-﻿import express from 'express';
+import express from 'express';
 import cors from 'cors';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import reportesRoutes from './routes/reportes.routes.js';
 
 const rutaEnv = resolve(process.cwd(), '.env');
 
-if (existsSync(rutaEnv)) {
+if (existsSync(rutaEnv) && typeof process.loadEnvFile === 'function') {
     process.loadEnvFile(rutaEnv);
 }
 
 if (!process.env.JWT_SECRET) {
-    throw new Error('No se encontró JWT_SECRET en .env');
+    throw new Error('No se encontró JWT_SECRET en la configuración.');
 }
 
 const app = express();
@@ -24,21 +25,30 @@ app.get('/', (req, res) => {
     });
 });
 
-import reportesRoutes from './routes/reportes.routes.js';
-
 app.use('/api/reportes', reportesRoutes);
 
-app.use((req, res) => {
-    res.status(404).json({
-        error: 'Ruta no encontrada.'
-    });
+app.use((req, res, next) => {
+    const error = new Error('Ruta no encontrada.');
+    error.status = 404;
+    error.detalles = `No existe ${req.method} ${req.originalUrl}.`;
+    next(error);
 });
 
 app.use((error, req, res, next) => {
-    console.error('Error:', error.message);
+    if (res.headersSent) {
+        return next(error);
+    }
 
-    res.status(error.status || 500).json({
-        error: error.message || 'Error interno del servidor.'
+    const status = Number.isInteger(error.status) ? error.status : 500;
+    if (status >= 500) {
+        console.error('Error:', error.message);
+    }
+
+    res.status(status).json({
+        error: status === 500 ? 'Error interno del servidor.' : error.message,
+        detalles: Array.isArray(error.detalles)
+            ? error.detalles
+            : (error.detalles ? [error.detalles] : [])
     });
 });
 
