@@ -12,7 +12,10 @@ export async function obtenerTodos() {
             t.activo,
             t.creado_en
         FROM personal_management.telefono t
+        INNER JOIN personal_management.usuario u
+            ON t.usuario_id = u.id
         WHERE t.activo = TRUE
+        AND u.estado = 1
         ORDER BY t.id
     `;
 }
@@ -63,7 +66,7 @@ export async function crearTelefono(usuarioId, datos) {
             ${numero.trim()},
             ${tipo}
         )
-        RETURNING *
+        RETURNING id, usuario_id, numero, tipo, activo, creado_en
     `;
 
     return telefonos[0];
@@ -74,13 +77,19 @@ export async function actualizarTelefono(id, datos) {
     const { numero, tipo } = datos;
 
     const telefonos = await sql`
-        UPDATE personal_management.telefono
+        UPDATE personal_management.telefono AS t
         SET
             numero = ${numero.trim()},
             tipo = ${tipo}
         WHERE id = ${id}
         AND activo = TRUE
-        RETURNING *
+        AND EXISTS (
+            SELECT 1
+            FROM personal_management.usuario u
+            WHERE u.id = t.usuario_id
+              AND u.estado = 1
+        )
+        RETURNING id, usuario_id, numero, tipo, activo, creado_en
     `;
 
     return telefonos.length > 0 ? telefonos[0] : null;
@@ -93,7 +102,7 @@ export async function eliminarTelefono(id) {
         SET activo = FALSE
         WHERE id = ${id}
         AND activo = TRUE
-        RETURNING *
+        RETURNING id, usuario_id, numero, tipo, activo, creado_en
     `;
 
     return telefonos.length > 0 ? telefonos[0] : null;

@@ -2,6 +2,10 @@
 export function validarUsuario(datos) {
     const errores = [];
 
+    if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+        return ['El cuerpo de la solicitud debe ser un objeto JSON.'];
+    }
+
     const {
         nombres,
         apellidos,
@@ -12,25 +16,28 @@ export function validarUsuario(datos) {
     // Validar nombres
     if (
         typeof nombres !== 'string' ||
-        nombres.trim() === ''
+        nombres.trim() === '' ||
+        nombres.trim().length > 100
     ) {
-        errores.push('Los nombres son obligatorios.');
+        errores.push('Los nombres son obligatorios y deben tener hasta 100 caracteres.');
     }
 
     // Validar apellidos
     if (
         typeof apellidos !== 'string' ||
-        apellidos.trim() === ''
+        apellidos.trim() === '' ||
+        apellidos.trim().length > 100
     ) {
-        errores.push('Los apellidos son obligatorios.');
+        errores.push('Los apellidos son obligatorios y deben tener hasta 100 caracteres.');
     }
 
     // Validar ciudad
     if (
         typeof ciudad !== 'string' ||
-        ciudad.trim() === ''
+        ciudad.trim() === '' ||
+        ciudad.trim().length > 100
     ) {
-        errores.push('La ciudad es obligatoria.');
+        errores.push('La ciudad es obligatoria y debe tener hasta 100 caracteres.');
     }
 
     // Validar fecha de nacimiento

@@ -79,6 +79,12 @@ export async function actualizarPerfil(usuarioId, redSocialId, datos) {
         SET url_perfil = ${datos.url_perfil.trim()}
         WHERE usuario_id = ${usuarioId}
           AND red_social_id = ${redSocialId}
+          AND EXISTS (
+              SELECT 1
+              FROM personal_management.usuario u
+              WHERE u.id = personal_management.perfil_social.usuario_id
+                AND u.estado = 1
+          )
         RETURNING usuario_id, red_social_id, url_perfil, creado_en
     `;
 

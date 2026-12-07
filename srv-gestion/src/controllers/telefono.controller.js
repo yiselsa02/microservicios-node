@@ -8,17 +8,7 @@ import {
 } from '../repositories/telefono.repository.js';
 
 import { validarTelefono } from '../validators/telefono.validator.js';
-
-// Validar que un ID sea un entero positivo
-function validarId(id) {
-    const valor = String(id);
-
-    return (
-        /^\d+$/.test(valor) &&
-        Number.isSafeInteger(Number(valor)) &&
-        Number(valor) > 0
-    );
-}
+import { esIdPositivo } from '../utils/validation.js';
 
 // Consultar todos los teléfonos
 export async function listarTelefonos(req, res, next) {
@@ -35,7 +25,7 @@ export async function listarTelefonosUsuario(req, res, next) {
     try {
         const { usuarioId } = req.params;
 
-        if (!validarId(usuarioId)) {
+        if (!esIdPositivo(usuarioId)) {
             return res.status(400).json({
                 error: 'El ID del usuario debe ser un entero positivo.',
                 detalles: []
@@ -53,21 +43,21 @@ export async function listarTelefonosUsuario(req, res, next) {
 // Registrar un teléfono
 export async function registrarTelefono(req, res, next) {
     try {
-        const { usuario_id } = req.body;
-
-        if (!validarId(usuario_id)) {
-            return res.status(400).json({
-                error: 'Debe enviar un usuario_id válido.',
-                detalles: []
-            });
-        }
-
         const errores = validarTelefono(req.body);
 
         if (errores.length > 0) {
             return res.status(400).json({
                 error: 'Los datos enviados no son válidos.',
                 detalles: errores
+            });
+        }
+
+        const { usuario_id } = req.body;
+
+        if (!esIdPositivo(usuario_id)) {
+            return res.status(400).json({
+                error: 'Debe enviar un usuario_id válido.',
+                detalles: []
             });
         }
 
@@ -94,7 +84,7 @@ export async function modificarTelefono(req, res, next) {
     try {
         const { id } = req.params;
 
-        if (!validarId(id)) {
+        if (!esIdPositivo(id)) {
             return res.status(400).json({
                 error: 'El ID del teléfono debe ser un entero positivo.',
                 detalles: []
@@ -133,7 +123,7 @@ export async function borrarTelefono(req, res, next) {
     try {
         const { id } = req.params;
 
-        if (!validarId(id)) {
+        if (!esIdPositivo(id)) {
             return res.status(400).json({
                 error: 'El ID del teléfono debe ser un entero positivo.',
                 detalles: []

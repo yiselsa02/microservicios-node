@@ -8,6 +8,7 @@ import {
 } from '../repositories/usuario.repository.js';
 
 import { validarUsuario } from '../validators/usuario.validator.js';
+import { esIdPositivo } from '../utils/validation.js';
 
 // Consultar todos los usuarios
 export async function listarUsuarios(req, res, next) {
@@ -25,6 +26,13 @@ export async function listarUsuarios(req, res, next) {
 export async function consultarUsuario(req, res, next) {
     try {
         const { id } = req.params;
+
+        if (!esIdPositivo(id)) {
+            return res.status(400).json({
+                error: 'El ID debe ser un entero positivo.',
+                detalles: []
+            });
+        }
 
         const usuario = await obtenerPorId(id);
 
@@ -71,6 +79,13 @@ export async function modificarUsuario(req, res, next) {
     try {
         const { id } = req.params;
 
+        if (!esIdPositivo(id)) {
+            return res.status(400).json({
+                error: 'El ID debe ser un entero positivo.',
+                detalles: []
+            });
+        }
+
         const errores = validarUsuario(req.body);
 
         if (errores.length > 0) {
@@ -103,6 +118,13 @@ export async function modificarUsuario(req, res, next) {
 export async function borrarUsuario(req, res, next) {
     try {
         const { id } = req.params;
+
+        if (!esIdPositivo(id)) {
+            return res.status(400).json({
+                error: 'El ID debe ser un entero positivo.',
+                detalles: []
+            });
+        }
 
         const usuario = await eliminarUsuario(id);
 

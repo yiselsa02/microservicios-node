@@ -1,5 +1,6 @@
 
 import express from 'express';
+import cors from 'cors';
 
 import usuarioRoutes from './routes/usuario.routes.js';
 import telefonoRoutes from './routes/telefono.routes.js';
@@ -11,6 +12,8 @@ import { manejarErrores } from './middleware/error.middleware.js';
 
 const app = express();
 
+app.disable('x-powered-by');
+app.use(cors());
 app.use(express.json());
 
 // Ruta pública para comprobar el servicio
@@ -25,6 +28,13 @@ app.use('/api/usuarios', verificarToken, usuarioRoutes);
 app.use('/api/telefonos', verificarToken, telefonoRoutes);
 app.use('/api/redes-sociales', verificarToken, redSocialRoutes);
 app.use('/api/perfiles-sociales', verificarToken, perfilSocialRoutes);
+
+app.use((req, res) => {
+    res.status(404).json({
+        error: 'Ruta no encontrada.',
+        detalles: []
+    });
+});
 
 // Middleware centralizado de errores
 app.use(manejarErrores);

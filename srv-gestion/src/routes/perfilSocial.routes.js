@@ -14,7 +14,7 @@ const router = Router();
 router.get('/', listarPerfilesSociales);
 router.get('/usuario/:usuarioId', listarPerfilesPorUsuario);
 router.post('/', registrarPerfilSocial);
-router.put('/:usuarioId/:redSocialId', modificarPerfilSocial);
-router.delete('/:usuarioId/:redSocialId', borrarPerfilSocial);
+router.put('/:redSocialId/:usuarioId', modificarPerfilSocial);
+router.delete('/:redSocialId/:usuarioId', borrarPerfilSocial);
 
 export default router;

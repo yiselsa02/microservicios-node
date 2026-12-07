@@ -1,10 +1,7 @@
 
 import * as redSocialRepository from '../repositories/redSocial.repository.js';
 import { validarRedSocial } from '../validators/redSocial.validator.js';
-
-function validarId(id) {
-    return /^[1-9]\d*$/.test(String(id));
-}
+import { esIdPositivo } from '../utils/validation.js';
 
 export async function listarRedesSociales(req, res, next) {
     try {
@@ -19,9 +16,10 @@ export async function consultarRedSocial(req, res, next) {
     try {
         const { id } = req.params;
 
-        if (!validarId(id)) {
+        if (!esIdPositivo(id)) {
             return res.status(400).json({
-                error: 'El ID debe ser un número entero positivo.'
+                error: 'El ID debe ser un número entero positivo.',
+                detalles: []
             });
         }
 
@@ -29,7 +27,8 @@ export async function consultarRedSocial(req, res, next) {
 
         if (!red) {
             return res.status(404).json({
-                error: 'Red social no encontrada.'
+                error: 'Red social no encontrada.',
+                detalles: []
             });
         }
 
@@ -65,9 +64,10 @@ export async function modificarRedSocial(req, res, next) {
     try {
         const { id } = req.params;
 
-        if (!validarId(id)) {
+        if (!esIdPositivo(id)) {
             return res.status(400).json({
-                error: 'El ID debe ser un número entero positivo.'
+                error: 'El ID debe ser un número entero positivo.',
+                detalles: []
             });
         }
 
@@ -84,7 +84,8 @@ export async function modificarRedSocial(req, res, next) {
 
         if (!red) {
             return res.status(404).json({
-                error: 'Red social no encontrada.'
+                error: 'Red social no encontrada.',
+                detalles: []
             });
         }
 
@@ -101,9 +102,10 @@ export async function borrarRedSocial(req, res, next) {
     try {
         const { id } = req.params;
 
-        if (!validarId(id)) {
+        if (!esIdPositivo(id)) {
             return res.status(400).json({
-                error: 'El ID debe ser un número entero positivo.'
+                error: 'El ID debe ser un número entero positivo.',
+                detalles: []
             });
         }
 
@@ -111,7 +113,8 @@ export async function borrarRedSocial(req, res, next) {
 
         if (!red) {
             return res.status(404).json({
-                error: 'Red social no encontrada.'
+                error: 'Red social no encontrada.',
+                detalles: []
             });
         }
 

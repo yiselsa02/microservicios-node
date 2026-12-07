@@ -1,10 +1,6 @@
-
 import * as perfilSocialRepository from '../repositories/perfilSocial.repository.js';
 import { validarPerfilSocial } from '../validators/perfilSocial.validator.js';
-
-function validarId(id) {
-    return /^[1-9]\d*$/.test(String(id));
-}
+import { esIdPositivo } from '../utils/validation.js';
 
 export async function listarPerfilesSociales(req, res, next) {
     try {
@@ -19,14 +15,14 @@ export async function listarPerfilesPorUsuario(req, res, next) {
     try {
         const { usuarioId } = req.params;
 
-        if (!validarId(usuarioId)) {
+        if (!esIdPositivo(usuarioId)) {
             return res.status(400).json({
-                error: 'El ID del usuario debe ser un número entero positivo.'
+                error: 'El ID del usuario debe ser un número entero positivo.',
+                detalles: []
             });
         }
 
         const perfiles = await perfilSocialRepository.obtenerPorUsuario(usuarioId);
-
         res.status(200).json(perfiles);
     } catch (error) {
         next(error);
@@ -48,13 +44,15 @@ export async function registrarPerfilSocial(req, res, next) {
 
         if (perfil.error === 'usuario') {
             return res.status(404).json({
-                error: 'El usuario no existe o está inactivo.'
+                error: 'El usuario no existe o está inactivo.',
+                detalles: []
             });
         }
 
         if (perfil.error === 'red') {
             return res.status(404).json({
-                error: 'La red social no existe.'
+                error: 'La red social no existe.',
+                detalles: []
             });
         }
 
@@ -69,11 +67,12 @@ export async function registrarPerfilSocial(req, res, next) {
 
 export async function modificarPerfilSocial(req, res, next) {
     try {
-        const { usuarioId, redSocialId } = req.params;
+        const { redSocialId, usuarioId } = req.params;
 
-        if (!validarId(usuarioId) || !validarId(redSocialId)) {
+        if (!esIdPositivo(usuarioId) || !esIdPositivo(redSocialId)) {
             return res.status(400).json({
-                error: 'Los IDs deben ser números enteros positivos.'
+                error: 'Los IDs deben ser números enteros positivos.',
+                detalles: []
             });
         }
 
@@ -98,7 +97,8 @@ export async function modificarPerfilSocial(req, res, next) {
 
         if (!perfil) {
             return res.status(404).json({
-                error: 'Perfil social no encontrado.'
+                error: 'Perfil social no encontrado.',
+                detalles: []
             });
         }
 
@@ -113,11 +113,12 @@ export async function modificarPerfilSocial(req, res, next) {
 
 export async function borrarPerfilSocial(req, res, next) {
     try {
-        const { usuarioId, redSocialId } = req.params;
+        const { redSocialId, usuarioId } = req.params;
 
-        if (!validarId(usuarioId) || !validarId(redSocialId)) {
+        if (!esIdPositivo(usuarioId) || !esIdPositivo(redSocialId)) {
             return res.status(400).json({
-                error: 'Los IDs deben ser números enteros positivos.'
+                error: 'Los IDs deben ser números enteros positivos.',
+                detalles: []
             });
         }
 
@@ -128,7 +129,8 @@ export async function borrarPerfilSocial(req, res, next) {
 
         if (!perfil) {
             return res.status(404).json({
-                error: 'Perfil social no encontrado.'
+                error: 'Perfil social no encontrado.',
+                detalles: []
             });
         }
 

@@ -1,4 +1,6 @@
 
+import { esIdPositivo } from '../utils/validation.js';
+
 export function validarPerfilSocial(datos) {
     const errores = [];
 
@@ -8,11 +10,11 @@ export function validarPerfilSocial(datos) {
 
     const { usuario_id, red_social_id, url_perfil } = datos;
 
-    if (!/^[1-9]\d*$/.test(String(usuario_id))) {
+    if (!esIdPositivo(usuario_id)) {
         errores.push('El ID del usuario debe ser un número entero positivo.');
     }
 
-    if (!/^[1-9]\d*$/.test(String(red_social_id))) {
+    if (!esIdPositivo(red_social_id)) {
         errores.push('El ID de la red social debe ser un número entero positivo.');
     }
 
@@ -22,7 +24,12 @@ export function validarPerfilSocial(datos) {
         try {
             const url = new URL(url_perfil.trim());
 
-            if (!['http:', 'https:'].includes(url.protocol)) {
+            if (
+                !['http:', 'https:'].includes(url.protocol) ||
+                !url.hostname ||
+                url.username ||
+                url.password
+            ) {
                 errores.push('La URL debe utilizar HTTP o HTTPS.');
             }
         } catch {

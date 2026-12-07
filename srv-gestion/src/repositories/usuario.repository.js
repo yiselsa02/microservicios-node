@@ -4,7 +4,14 @@ import sql from '../config/database.js';
 // Consultar todas las personas activas
 export async function obtenerTodos() {
     const usuarios = await sql`
-        SELECT *
+        SELECT
+            id,
+            nombres,
+            apellidos,
+            fecha_nacimiento,
+            EXTRACT(YEAR FROM AGE(CURRENT_DATE, fecha_nacimiento))::INTEGER AS edad,
+            ciudad,
+            estado
         FROM personal_management.usuario
         WHERE estado = 1
         ORDER BY id
@@ -21,6 +28,7 @@ export async function obtenerPorId(id) {
             u.nombres,
             u.apellidos,
             u.fecha_nacimiento,
+            EXTRACT(YEAR FROM AGE(CURRENT_DATE, u.fecha_nacimiento))::INTEGER AS edad,
             u.ciudad,
             u.estado,
             u.creado_en,
@@ -76,12 +84,19 @@ export async function crearUsuario(datos) {
             ciudad
         )
         VALUES (
-            ${nombres},
-            ${apellidos},
+            ${nombres.trim()},
+            ${apellidos.trim()},
             ${fecha_nacimiento},
-            ${ciudad}
+            ${ciudad.trim()}
         )
-        RETURNING *
+        RETURNING
+            id,
+            nombres,
+            apellidos,
+            fecha_nacimiento,
+            EXTRACT(YEAR FROM AGE(CURRENT_DATE, fecha_nacimiento))::INTEGER AS edad,
+            ciudad,
+            estado
     `;
 
     return usuarios[0];
@@ -99,14 +114,21 @@ export async function actualizarUsuario(id, datos) {
     const usuarios = await sql`
         UPDATE personal_management.usuario
         SET
-            nombres = ${nombres},
-            apellidos = ${apellidos},
+            nombres = ${nombres.trim()},
+            apellidos = ${apellidos.trim()},
             fecha_nacimiento = ${fecha_nacimiento},
-            ciudad = ${ciudad},
+            ciudad = ${ciudad.trim()},
             actualizado_en = CURRENT_TIMESTAMP
         WHERE id = ${id}
         AND estado = 1
-        RETURNING *
+        RETURNING
+            id,
+            nombres,
+            apellidos,
+            fecha_nacimiento,
+            EXTRACT(YEAR FROM AGE(CURRENT_DATE, fecha_nacimiento))::INTEGER AS edad,
+            ciudad,
+            estado
     `;
 
     if (usuarios.length === 0) {
@@ -125,7 +147,14 @@ export async function eliminarUsuario(id) {
             actualizado_en = CURRENT_TIMESTAMP
         WHERE id = ${id}
         AND estado = 1
-        RETURNING *
+        RETURNING
+            id,
+            nombres,
+            apellidos,
+            fecha_nacimiento,
+            EXTRACT(YEAR FROM AGE(CURRENT_DATE, fecha_nacimiento))::INTEGER AS edad,
+            ciudad,
+            estado
     `;
 
     if (usuarios.length === 0) {
