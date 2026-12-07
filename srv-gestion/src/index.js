@@ -3,25 +3,28 @@ import express from 'express';
 
 import usuarioRoutes from './routes/usuario.routes.js';
 import telefonoRoutes from './routes/telefono.routes.js';
+import redSocialRoutes from './routes/redSocial.routes.js';
+import perfilSocialRoutes from './routes/perfilSocial.routes.js';
 
+import { verificarToken } from './middleware/auth.middleware.js';
 import { manejarErrores } from './middleware/error.middleware.js';
 
 const app = express();
 
 app.use(express.json());
 
-// Ruta principal
+// Ruta pública para comprobar el servicio
 app.get('/', (req, res) => {
-    res.json({
-        mensaje: 'Microservicio de gestión funcionando correctamente'
+    res.status(200).json({
+        mensaje: 'Microservicio de gestión funcionando correctamente.'
     });
 });
 
-// Rutas de usuarios
-app.use('/api/usuarios', usuarioRoutes);
-
-// Rutas de teléfonos
-app.use('/api/telefonos', telefonoRoutes);
+// Rutas protegidas mediante JWT
+app.use('/api/usuarios', verificarToken, usuarioRoutes);
+app.use('/api/telefonos', verificarToken, telefonoRoutes);
+app.use('/api/redes-sociales', verificarToken, redSocialRoutes);
+app.use('/api/perfiles-sociales', verificarToken, perfilSocialRoutes);
 
 // Middleware centralizado de errores
 app.use(manejarErrores);
