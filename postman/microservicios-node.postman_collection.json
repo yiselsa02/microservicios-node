@@ -1,18 +1,210 @@
 {
   "info": {
     "name": "Microservicios Node SENA",
+    "description": "Colección para autenticación, gestión y reportes. Cambia las tres URLs a los dominios públicos al desplegar.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    {"key": "AUTH_URL", "value": "http://localhost:3001"},
-    {"key": "GESTION_URL", "value": "http://localhost:3000"},
-    {"key": "REPORTES_URL", "value": "http://localhost:3002"},
-    {"key": "TOKEN", "value": ""}
+    { "key": "AUTH_URL", "value": "http://localhost:3001" },
+    { "key": "GESTION_URL", "value": "http://localhost:3000" },
+    { "key": "REPORTES_URL", "value": "http://localhost:3002" },
+    { "key": "TOKEN", "value": "" },
+    { "key": "CORREO", "value": "persona@example.com" },
+    { "key": "PASSWORD", "value": "PruebaSegura123!" },
+    { "key": "VERIFICATION_TOKEN", "value": "" },
+    { "key": "VERIFICATION_CODE", "value": "" },
+    { "key": "OAUTH_CODE", "value": "" },
+    { "key": "USER_ID", "value": "1" },
+    { "key": "PHONE_ID", "value": "1" },
+    { "key": "SOCIAL_ID", "value": "1" }
   ],
   "item": [
-    {"name": "Registro", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{AUTH_URL}}/api/auth/registro", "body": {"mode": "raw", "raw": "{\n \"nombre\":\"Persona Prueba\",\n \"correo\":\"prueba@example.com\",\n \"contrasena\":\"Prueba123!\"\n}"}}},
-    {"name": "Login", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{AUTH_URL}}/api/auth/login", "body": {"mode": "raw", "raw": "{\n \"correo\":\"prueba@example.com\",\n \"contrasena\":\"Prueba123!\"\n}"}}},
-    {"name": "Personas", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{TOKEN}}"}], "url": "{{GESTION_URL}}/api/usuarios"}},
-    {"name": "PDF", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{TOKEN}}"}], "url": "{{REPORTES_URL}}/api/reportes/personas"}}
+    {
+      "name": "Salud",
+      "item": [
+        { "name": "Autenticación", "request": { "method": "GET", "url": "{{AUTH_URL}}/" } },
+        { "name": "Gestión", "request": { "method": "GET", "url": "{{GESTION_URL}}/" } },
+        { "name": "Reportes", "request": { "method": "GET", "url": "{{REPORTES_URL}}/" } }
+      ]
+    },
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Registrar",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{AUTH_URL}}/api/auth/registro",
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Persona Ficticia\",\n  \"correo\": \"{{CORREO}}\",\n  \"password\": \"{{PASSWORD}}\"\n}" }
+          }
+        },
+        {
+          "name": "Verificar con enlace",
+          "request": { "method": "GET", "url": "{{AUTH_URL}}/api/auth/verificar-correo?token={{VERIFICATION_TOKEN}}" }
+        },
+        {
+          "name": "Verificar con código",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{AUTH_URL}}/api/auth/verificar-codigo",
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"{{CORREO}}\",\n  \"codigo\": \"{{VERIFICATION_CODE}}\"\n}" }
+          }
+        },
+        {
+          "name": "Reenviar verificación",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{AUTH_URL}}/api/auth/reenviar-verificacion",
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"{{CORREO}}\"\n}" }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{AUTH_URL}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"{{CORREO}}\",\n  \"password\": \"{{PASSWORD}}\"\n}" }
+          }
+        },
+        {
+          "name": "Login inválido (401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{AUTH_URL}}/api/auth/login",
+            "body": { "mode": "raw", "raw": "{\n  \"correo\": \"no-existe@example.com\",\n  \"password\": \"Incorrecta123!\"\n}" }
+          }
+        },
+        { "name": "Google OAuth", "request": { "method": "GET", "url": "{{AUTH_URL}}/api/auth/google" } },
+        { "name": "Facebook OAuth", "request": { "method": "GET", "url": "{{AUTH_URL}}/api/auth/facebook" } },
+        {
+          "name": "Intercambiar código OAuth",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{AUTH_URL}}/api/auth/oauth/token",
+            "body": { "mode": "raw", "raw": "{\n  \"codigo\": \"{{OAUTH_CODE}}\"\n}" }
+          }
+        },
+        {
+          "name": "Perfil protegido",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{AUTH_URL}}/api/auth/perfil" }
+        }
+      ]
+    },
+    {
+      "name": "Personas",
+      "item": [
+        { "name": "Listar activas", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/usuarios" } },
+        { "name": "Consultar detalle", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/usuarios/{{USER_ID}}" } },
+        {
+          "name": "Crear",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{GESTION_URL}}/api/usuarios",
+            "body": { "mode": "raw", "raw": "{\n  \"nombres\": \"Persona\",\n  \"apellidos\": \"Ficticia\",\n  \"fecha_nacimiento\": \"1995-05-15\",\n  \"ciudad\": \"Bogotá\"\n}" }
+          }
+        },
+        {
+          "name": "Actualizar",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{GESTION_URL}}/api/usuarios/{{USER_ID}}",
+            "body": { "mode": "raw", "raw": "{\n  \"nombres\": \"Persona Actualizada\",\n  \"apellidos\": \"Ficticia\",\n  \"fecha_nacimiento\": \"1995-05-15\",\n  \"ciudad\": \"Medellín\"\n}" }
+          }
+        },
+        { "name": "Eliminar lógico", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/usuarios/{{USER_ID}}" } },
+        { "name": "ID inválido (400)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/usuarios/0" } }
+      ]
+    },
+    {
+      "name": "Teléfonos",
+      "item": [
+        { "name": "Listar", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/telefonos" } },
+        { "name": "Listar por persona", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/telefonos/usuario/{{USER_ID}}" } },
+        {
+          "name": "Crear",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{GESTION_URL}}/api/telefonos",
+            "body": { "mode": "raw", "raw": "{\n  \"usuario_id\": \"{{USER_ID}}\",\n  \"numero\": \"+573001234567\",\n  \"tipo\": \"Celular\"\n}" }
+          }
+        },
+        {
+          "name": "Actualizar",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{GESTION_URL}}/api/telefonos/{{PHONE_ID}}",
+            "body": { "mode": "raw", "raw": "{\n  \"numero\": \"3007654321\",\n  \"tipo\": \"Trabajo\"\n}" }
+          }
+        },
+        { "name": "Eliminar lógico", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/telefonos/{{PHONE_ID}}" } }
+      ]
+    },
+    {
+      "name": "Redes sociales",
+      "item": [
+        { "name": "Listar", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/redes-sociales" } },
+        {
+          "name": "Crear",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{GESTION_URL}}/api/redes-sociales",
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Red Ficticia\"\n}" }
+          }
+        },
+        {
+          "name": "Actualizar",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{GESTION_URL}}/api/redes-sociales/{{SOCIAL_ID}}",
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Red Actualizada\"\n}" }
+          }
+        },
+        { "name": "Eliminar (409 si tiene perfiles)", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/redes-sociales/{{SOCIAL_ID}}" } }
+      ]
+    },
+    {
+      "name": "Perfiles sociales",
+      "item": [
+        { "name": "Listar", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/perfiles-sociales" } },
+        { "name": "Listar por persona", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/perfiles-sociales/usuario/{{USER_ID}}" } },
+        {
+          "name": "Crear",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{GESTION_URL}}/api/perfiles-sociales",
+            "body": { "mode": "raw", "raw": "{\n  \"usuario_id\": \"{{USER_ID}}\",\n  \"red_social_id\": \"{{SOCIAL_ID}}\",\n  \"url_perfil\": \"https://example.com/persona\"\n}" }
+          }
+        },
+        {
+          "name": "Actualizar",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "url": "{{GESTION_URL}}/api/perfiles-sociales/{{SOCIAL_ID}}/{{USER_ID}}",
+            "body": { "mode": "raw", "raw": "{\n  \"url_perfil\": \"https://example.com/persona-actualizada\"\n}" }
+          }
+        },
+        { "name": "Eliminar", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{GESTION_URL}}/api/perfiles-sociales/{{SOCIAL_ID}}/{{USER_ID}}" } }
+      ]
+    },
+    {
+      "name": "Reportes",
+      "item": [
+        { "name": "Descargar PDF de personas", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{TOKEN}}" }], "url": "{{REPORTES_URL}}/api/reportes/personas" } }
+      ]
+    }
   ]
 }
