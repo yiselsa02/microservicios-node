@@ -1,5 +1,11 @@
 
 import sql from '../config/database.js';
+import { Persona } from '../models/domain.model.js';
+
+const serializarPersona = (usuario) => ({
+    ...usuario,
+    ...new Persona(usuario).toJSON()
+});
 
 // Consultar todas las personas activas
 export async function obtenerTodos() {
@@ -17,7 +23,50 @@ export async function obtenerTodos() {
         ORDER BY id
     `;
 
-    return usuarios;
+    return usuarios.map(serializarPersona);
+}
+
+// Conjunto completo consumido por el microservicio de reportes.
+export async function obtenerTodosParaReporte() {
+    const usuarios = await sql`
+        SELECT
+            u.id,
+            u.nombres,
+            u.apellidos,
+            u.fecha_nacimiento,
+            EXTRACT(YEAR FROM AGE(CURRENT_DATE, u.fecha_nacimiento))::INTEGER AS edad,
+            u.ciudad,
+            u.estado,
+            COALESCE(
+                jsonb_agg(DISTINCT jsonb_build_object(
+                    'id', t.id,
+                    'numero', t.numero,
+                    'tipo', t.tipo,
+                    'activo', t.activo
+                )) FILTER (WHERE t.id IS NOT NULL),
+                '[]'::jsonb
+            ) AS telefonos,
+            COALESCE(
+                jsonb_agg(DISTINCT jsonb_build_object(
+                    'red_social_id', r.id,
+                    'red_social', r.nombre,
+                    'url_perfil', ps.url_perfil
+                )) FILTER (WHERE ps.usuario_id IS NOT NULL),
+                '[]'::jsonb
+            ) AS perfiles_sociales
+        FROM personal_management.usuario u
+        LEFT JOIN personal_management.telefono t
+            ON t.usuario_id = u.id
+        LEFT JOIN personal_management.perfil_social ps
+            ON ps.usuario_id = u.id
+        LEFT JOIN personal_management.red_social r
+            ON r.id = ps.red_social_id
+        WHERE u.estado = 1
+        GROUP BY u.id
+        ORDER BY u.id
+    `;
+
+    return usuarios.map(serializarPersona);
 }
 
 // Consultar una persona por su ID
@@ -61,7 +110,11 @@ export async function obtenerPorId(id) {
     `;
 
     return {
-        ...usuarios[0],
+        ...serializarPersona({
+            ...usuarios[0],
+            telefonos,
+            perfiles_sociales: perfiles
+        }),
         telefonos,
         perfiles_sociales: perfiles
     };
@@ -99,7 +152,7 @@ export async function crearUsuario(datos) {
             estado
     `;
 
-    return usuarios[0];
+    return serializarPersona(usuarios[0]);
 }
 
 // Actualizar los datos de una persona
@@ -135,7 +188,7 @@ export async function actualizarUsuario(id, datos) {
         return null;
     }
 
-    return usuarios[0];
+    return serializarPersona(usuarios[0]);
 }
 
 // Eliminar una persona lógicamente
@@ -161,5 +214,5 @@ export async function eliminarUsuario(id) {
         return null;
     }
 
-    return usuarios[0];
+    return serializarPersona(usuarios[0]);
 }

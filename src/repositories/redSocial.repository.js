@@ -1,12 +1,19 @@
 
 import sql from '../config/database.js';
+import { RedSocial } from '../models/domain.model.js';
+
+const serializarRedSocial = (red) => ({
+    ...red,
+    ...new RedSocial(red).toJSON()
+});
 
 export async function obtenerTodas() {
-    return await sql`
+    const redes = await sql`
         SELECT id, nombre, creado_en
         FROM personal_management.red_social
         ORDER BY id
     `;
+    return redes.map(serializarRedSocial);
 }
 
 export async function obtenerPorId(id) {
@@ -16,7 +23,7 @@ export async function obtenerPorId(id) {
         WHERE id = ${id}
     `;
 
-    return resultado[0] || null;
+    return resultado[0] ? serializarRedSocial(resultado[0]) : null;
 }
 
 export async function crearRedSocial(datos) {
@@ -26,7 +33,7 @@ export async function crearRedSocial(datos) {
         RETURNING id, nombre, creado_en
     `;
 
-    return resultado[0];
+    return serializarRedSocial(resultado[0]);
 }
 
 export async function actualizarRedSocial(id, datos) {
@@ -37,7 +44,7 @@ export async function actualizarRedSocial(id, datos) {
         RETURNING id, nombre, creado_en
     `;
 
-    return resultado[0] || null;
+    return resultado[0] ? serializarRedSocial(resultado[0]) : null;
 }
 
 export async function eliminarRedSocial(id) {

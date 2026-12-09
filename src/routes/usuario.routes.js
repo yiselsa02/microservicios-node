@@ -3,6 +3,7 @@ import { Router } from 'express';
 
 import {
     listarUsuarios,
+    listarUsuariosParaReporte,
     consultarUsuario,
     registrarUsuario,
     modificarUsuario,
@@ -13,6 +14,7 @@ const router = Router();
 
 // GET /api/usuarios
 router.get('/', listarUsuarios);
+router.get('/reporte', listarUsuariosParaReporte);
 
 // GET /api/usuarios/:id
 router.get('/:id', consultarUsuario);

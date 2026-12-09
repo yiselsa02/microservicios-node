@@ -1,6 +1,7 @@
 
 import {
     obtenerTodos,
+    obtenerTodosParaReporte,
     obtenerPorId,
     crearUsuario,
     actualizarUsuario,
@@ -19,6 +20,15 @@ export async function listarUsuarios(req, res, next) {
 
     } catch (error) {
         next(error);
+    }
+}
+
+export async function listarUsuariosParaReporte(req, res, next) {
+    try {
+        const usuarios = await obtenerTodosParaReporte();
+        return res.status(200).json(usuarios);
+    } catch (error) {
+        return next(error);
     }
 }
 

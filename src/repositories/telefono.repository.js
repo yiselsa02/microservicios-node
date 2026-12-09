@@ -1,9 +1,15 @@
 
 import sql from '../config/database.js';
+import { Telefono } from '../models/domain.model.js';
+
+const serializarTelefono = (telefono) => ({
+    ...telefono,
+    ...new Telefono(telefono).toJSON()
+});
 
 // Consultar todos los teléfonos activos
 export async function obtenerTodos() {
-    return await sql`
+    const telefonos = await sql`
         SELECT
             t.id,
             t.usuario_id,
@@ -18,11 +24,12 @@ export async function obtenerTodos() {
         AND u.estado = 1
         ORDER BY t.id
     `;
+    return telefonos.map(serializarTelefono);
 }
 
 // Consultar teléfonos de un usuario
 export async function obtenerPorUsuario(usuarioId) {
-    return await sql`
+    const telefonos = await sql`
         SELECT
             t.id,
             t.usuario_id,
@@ -38,6 +45,7 @@ export async function obtenerPorUsuario(usuarioId) {
         AND u.estado = 1
         ORDER BY t.id
     `;
+    return telefonos.map(serializarTelefono);
 }
 
 // Registrar un teléfono
@@ -69,7 +77,7 @@ export async function crearTelefono(usuarioId, datos) {
         RETURNING id, usuario_id, numero, tipo, activo, creado_en
     `;
 
-    return telefonos[0];
+    return serializarTelefono(telefonos[0]);
 }
 
 // Actualizar un teléfono
@@ -92,7 +100,7 @@ export async function actualizarTelefono(id, datos) {
         RETURNING id, usuario_id, numero, tipo, activo, creado_en
     `;
 
-    return telefonos.length > 0 ? telefonos[0] : null;
+    return telefonos.length > 0 ? serializarTelefono(telefonos[0]) : null;
 }
 
 // Eliminar un teléfono lógicamente
@@ -105,5 +113,5 @@ export async function eliminarTelefono(id) {
         RETURNING id, usuario_id, numero, tipo, activo, creado_en
     `;
 
-    return telefonos.length > 0 ? telefonos[0] : null;
+    return telefonos.length > 0 ? serializarTelefono(telefonos[0]) : null;
 }

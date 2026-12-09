@@ -1,8 +1,14 @@
 
 import sql from '../config/database.js';
+import { PerfilSocial } from '../models/domain.model.js';
+
+const serializarPerfil = (perfil) => ({
+    ...perfil,
+    ...new PerfilSocial(perfil).toJSON()
+});
 
 export async function obtenerTodos() {
-    return await sql`
+    const perfiles = await sql`
         SELECT
             ps.usuario_id,
             ps.red_social_id,
@@ -19,10 +25,11 @@ export async function obtenerTodos() {
         WHERE u.estado = 1
         ORDER BY ps.usuario_id, ps.red_social_id
     `;
+    return perfiles.map(serializarPerfil);
 }
 
 export async function obtenerPorUsuario(usuarioId) {
-    return await sql`
+    const perfiles = await sql`
         SELECT
             ps.usuario_id,
             ps.red_social_id,
@@ -38,6 +45,7 @@ export async function obtenerPorUsuario(usuarioId) {
           AND u.estado = 1
         ORDER BY ps.red_social_id
     `;
+    return perfiles.map(serializarPerfil);
 }
 
 export async function crearPerfil(datos) {
@@ -70,7 +78,7 @@ export async function crearPerfil(datos) {
         RETURNING usuario_id, red_social_id, url_perfil, creado_en
     `;
 
-    return resultado[0];
+    return serializarPerfil(resultado[0]);
 }
 
 export async function actualizarPerfil(usuarioId, redSocialId, datos) {
@@ -88,7 +96,7 @@ export async function actualizarPerfil(usuarioId, redSocialId, datos) {
         RETURNING usuario_id, red_social_id, url_perfil, creado_en
     `;
 
-    return resultado[0] || null;
+    return resultado[0] ? serializarPerfil(resultado[0]) : null;
 }
 
 export async function eliminarPerfil(usuarioId, redSocialId) {

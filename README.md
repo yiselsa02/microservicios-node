@@ -1,17 +1,42 @@
-# Microservicios Node.js
+# srv-gestion
 
-Proyecto desarrollado para la actividad de formación del SENA.
+Microservicio independiente para el CRUD de personas, teléfonos, redes sociales y perfiles sociales. Usa PostgreSQL en el esquema `personal_management`.
 
-## Servicios
+## Requisitos y ejecución
 
-- srv-gestion: gestión de personas, teléfonos y redes sociales.
-- srv-autenticacion: registro, verificación de correo e inicio de sesión.
-- srv-reportes: generación de reportes PDF.
+Node.js 20.12 o posterior.
 
-## Tecnologías
+```powershell
+Copy-Item .env.example .env
+npm install
+npm start
+```
 
-- Node.js
-- Express
-- PostgreSQL
-- Supabase
-- Git y GitHub
+Configure `PORT` (3000), `DATABASE_URL` (pooler Supabase con SSL) y `JWT_SECRET`. El JWT_SECRET debe coincidir con el del microservicio de autenticación. No comparta ni suba `.env`.
+
+Para inicializar el esquema, ejecute [schema.sql](./schema.sql) en PostgreSQL.
+
+## Endpoints
+
+Todas las rutas `/api/*` requieren `Authorization: Bearer <JWT>`.
+
+| Método | Ruta | Acción |
+|---|---|---|
+| GET | `/` | Estado del servicio |
+| GET | `/api/usuarios` | Lista personas activas |
+| GET | `/api/usuarios/:id` | Persona con teléfonos y perfiles |
+| GET | `/api/usuarios/reporte` | Personas activas con teléfonos (incluye inactivos) y perfiles |
+| POST | `/api/usuarios` | Crea una persona |
+| PUT/DELETE | `/api/usuarios/:id` | Actualiza o elimina lógicamente |
+| GET/POST/PUT/DELETE | `/api/telefonos` | CRUD de teléfonos |
+| GET | `/api/telefonos/usuario/:usuarioId` | Teléfonos de la persona |
+| GET/POST/PUT/DELETE | `/api/redes-sociales` | CRUD de redes |
+| GET/POST | `/api/perfiles-sociales` | Consulta y creación de perfiles |
+| GET | `/api/perfiles-sociales/usuario/:usuarioId` | Perfiles de la persona |
+| PUT/DELETE | `/api/perfiles-sociales/:redSocialId/:usuarioId` | Actualiza o elimina una relación |
+
+Las respuestas de error usan `{ "error": "mensaje", "detalles": [] }`. Los datos se validan en el servidor; la edad se calcula a partir de la fecha de nacimiento. `GET /api/usuarios/reporte` entrega los datos relacionados para `srv-reportes`.
+
+## Diseño
+
+Las rutas, controladores, validadores, repositorios y middleware están separados. `UsuarioRepository` encapsula las consultas parametrizadas PostgreSQL. `Chain of Responsibility` se utiliza en la cadena de validación del dominio.

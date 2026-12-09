@@ -13,7 +13,16 @@ import { manejarErrores } from './middleware/error.middleware.js';
 const app = express();
 
 app.disable('x-powered-by');
-app.use(cors());
+const origenesPermitidos = (process.env.CORS_ORIGIN || '*')
+    .split(',')
+    .map((origen) => origen.trim())
+    .filter(Boolean);
+
+app.use(cors({
+    origin: origenesPermitidos.includes('*')
+        ? '*'
+        : (origen, callback) => callback(null, !origen || origenesPermitidos.includes(origen))
+}));
 app.use(express.json());
 
 // Ruta pública para comprobar el servicio
