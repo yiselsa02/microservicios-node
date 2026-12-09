@@ -19,6 +19,14 @@ test('registro exige nombre, correo y contraseña fuerte', () => {
     }).length, 1);
 });
 
+test('registro acepta el campo password del contrato de API', () => {
+    assert.deepEqual(validarRegistro({
+        nombre: 'Ana',
+        correo: 'ana@example.com',
+        password: 'Valida123!Fuerte'
+    }), []);
+});
+
 test('login valida correo y contraseña sin aplicar reglas de alta', () => {
     assert.deepEqual(validarLogin({
         correo: 'ada@example.com',

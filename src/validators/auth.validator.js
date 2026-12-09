@@ -16,7 +16,7 @@ const validarCorreo = (datos) => {
 };
 
 const validarContrasenaFuerte = (datos) => {
-    const { contrasena } = datos;
+    const contrasena = datos.password ?? datos.contrasena;
     if (typeof contrasena !== 'string' || contrasena.length < 12 ||
         Buffer.byteLength(contrasena, 'utf8') > 72 ||
         !/[a-z]/.test(contrasena) || !/[A-Z]/.test(contrasena) ||
@@ -27,13 +27,14 @@ const validarContrasenaFuerte = (datos) => {
 };
 
 const validarCampoLogin = (datos) => {
+    const contrasena = datos.password ?? datos.contrasena;
     const errores = [];
     if (typeof datos.correo !== 'string' || !datos.correo.trim()) {
         errores.push('El correo es obligatorio.');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo.trim())) {
         errores.push('El correo electrónico no es válido.');
     }
-    if (typeof datos.contrasena !== 'string' || !datos.contrasena) {
+    if (typeof contrasena !== 'string' || !contrasena) {
         errores.push('La contraseña es obligatoria.');
     }
     return errores;

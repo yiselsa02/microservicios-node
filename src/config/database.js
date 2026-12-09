@@ -4,9 +4,12 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 // Cargar las variables del archivo .env
-const rutaEnv = resolve(process.cwd(), '.env');
+const rutaEnv = [
+    resolve(process.cwd(), '.env'),
+    resolve(process.cwd(), 'srv-autenticacion', '.env')
+].find(existsSync);
 
-if (existsSync(rutaEnv)) {
+if (rutaEnv && typeof process.loadEnvFile === 'function') {
     process.loadEnvFile(rutaEnv);
 }
 

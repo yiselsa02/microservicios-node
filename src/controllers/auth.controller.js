@@ -101,7 +101,10 @@ export async function registrar(req, res) {
             });
         }
 
-        const contrasena = await bcrypt.hash(req.body.contrasena, 12);
+        const contrasena = await bcrypt.hash(
+            req.body.password ?? req.body.contrasena,
+            12
+        );
 
         const usuario = await crearUsuario({
             nombre,
@@ -170,7 +173,7 @@ export async function iniciarSesion(req, res) {
         const correo = req.body.correo.trim().toLowerCase();
         const usuario = await estrategiaLoginLocal.autenticar(
             correo,
-            req.body.contrasena
+            req.body.password ?? req.body.contrasena
         );
         if (!usuario) {
             return res.status(401).json({

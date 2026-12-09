@@ -1,62 +1,39 @@
-# Microservicios Node.js
+# Microservicio de autenticación
 
-Proyecto desarrollado para la actividad de formación del SENA.
-Implementa autenticación con correo y OAuth 2.0, gestión de personal y reportes PDF.
+Servicio Node.js (ES Modules), Express 5 y PostgreSQL. Desde esta carpeta,
+instala dependencias con `npm install` y ejecuta `npm start`.
 
-## Servicios
+## Configuración
 
-- srv-gestion: gestión de personas, teléfonos y redes sociales.
-- srv-autenticacion: registro, verificación de correo e inicio de sesión.
-- srv-reportes: generación de reportes PDF.
+Copia `.env.example` a `.env` y configura `DATABASE_URL`, un `JWT_SECRET`
+aleatorio, EmailJS y las credenciales de Google/Facebook que vayas a usar.
+Registra `GOOGLE_CALLBACK_URL` y `FACEBOOK_CALLBACK_URL` exactamente como
+URLs de redirección autorizadas en cada proveedor. `APP_REDIRECT_URL` es el
+destino al que vuelve la aplicación después del callback; recibe `?code=...`.
+El template de EmailJS recibe `to_email`, `to_name`, `verification_url` y
+`verification_code`.
 
-## Tecnologías
-
-- Node.js
-- Express
-- PostgreSQL
-- Supabase
-- Git y GitHub
-
-## Ramas
-
-| Rama | Contenido | Puerto local |
-|---|---|---|
-| `main` | Documentación general, SQL, Postman y evidencias | - |
-| `srv-autenticacion` | Registro, verificación, OAuth y JWT | 3001 |
-| `srv-gestion` | Personas, teléfonos, redes y perfiles sociales | 3000 |
-| `srv-reportes` | Generación de PDF desde datos de gestión | 3002 |
-
-Las tres ramas de servicio se despliegan como aplicaciones independientes. Nunca se mezclan ni se fusionan entre sí.
-
-## Variables de entorno
-
-Todos los servicios usan `JWT_SECRET` con el mismo valor.
-
-| Servicio | Variables principales |
-|---|---|
-| Autenticación | `PORT`, `API_URL`, `DATABASE_URL`, `JWT_SECRET`, `EMAILJS_*`, `GOOGLE_*`, `FACEBOOK_*`, `APP_REDIRECT_URL` |
-| Gestión | `PORT`, `DATABASE_URL`, `JWT_SECRET` |
-| Reportes | `PORT`, `JWT_SECRET`, `GESTION_URL`, `GESTION_TIMEOUT_MS` |
-
-## Arranque local
+Antes de iniciar el servicio, aplica el esquema:
 
 ```powershell
-cd srv-autenticacion
-npm install
-npm start
-
-cd ../srv-gestion
-npm install
-npm start
-
-cd ../srv-reportes
-npm install
-npm start
+psql $env:DATABASE_URL -f schema.sql
 ```
 
-## Integración
+## Rutas
 
-- Las rutas protegidas requieren `Authorization: Bearer <JWT>`.
-- Los errores siguen el formato `{ "error": "mensaje", "detalles": [] }`.
-- Reportes obtiene personas mediante HTTPS desde el servicio de gestión y no usa otra base de datos.
-- La colección de Postman está en `postman/`.
+- `POST /api/auth/registro` con `{ "nombre", "correo", "password" }`: crea cuenta local y envía enlace (24 h) y código
+  (15 min). La contraseña requiere 12–72 bytes, mayúscula, minúscula, dígito
+  y símbolo.
+- `GET /api/auth/verificar-correo?token=...` o
+  `POST /api/auth/verificar-codigo` con `{ "correo", "codigo" }`.
+  El código se invalida tras cinco intentos.
+- `POST /api/auth/reenviar-verificacion`: sustituye las credenciales previas.
+- `POST /api/auth/login` con `{ "correo", "password" }`: autenticación local.
+- `GET /api/auth/google` y `GET /api/auth/facebook`: inician OAuth
+  Authorization Code; sus rutas `/callback` las registran en el proveedor.
+  Intercambia el código temporal de retorno con
+  `POST /api/auth/oauth/token` y `{ "codigo": "..." }` para recibir el JWT.
+- `GET /api/auth/perfil`: perfil protegido con `Authorization: Bearer <JWT>`.
+
+El flujo aplica Strategy para autenticación local y proveedores OAuth, Chain of
+Responsibility para validar entradas y Repository para persistencia PostgreSQL.
