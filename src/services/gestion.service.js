@@ -6,7 +6,7 @@ const crearError = (mensaje, status, detalles) => {
 };
 
 const obtenerTimeout = () => {
-    const timeout = Number(process.env.GESTION_TIMEOUT_MS || 10000);
+    const timeout = Number(process.env.GESTION_TIMEOUT_MS || 70000);
     if (!Number.isFinite(timeout) || timeout <= 0) {
         throw crearError(
             'Configuración de tiempo de espera inválida.',
@@ -31,7 +31,7 @@ export const gestionHttpAdapter = {
 
         let url;
         try {
-            url = new URL('/api/usuarios', baseUrl);
+            url = new URL('/api/usuarios/reporte', baseUrl);
         } catch {
             throw crearError(
                 'GESTION_URL no es válida.',
@@ -40,7 +40,8 @@ export const gestionHttpAdapter = {
             );
         }
 
-        if (url.protocol !== 'https:') {
+        const esLocal = ['localhost', '127.0.0.1', '::1'].includes(url.hostname);
+        if (url.protocol !== 'https:' && !(esLocal && process.env.NODE_ENV !== 'production')) {
             throw crearError(
                 'La conexión con gestión debe usar HTTPS.',
                 500,
@@ -108,7 +109,7 @@ export const gestionHttpAdapter = {
             throw crearError(
                 'No fue posible conectarse con gestión.',
                 503,
-                error.message || 'Error de red al consultar el servicio de gestión.'
+                'Verifique que GESTION_URL sea accesible y que gestión esté activo.'
             );
         } finally {
             clearTimeout(temporizador);

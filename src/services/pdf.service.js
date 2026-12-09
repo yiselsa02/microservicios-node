@@ -120,7 +120,7 @@ const CAMPOS_REPRESENTADOS = new Set([
     'fecha_nacimiento', 'nacimiento', 'birthDate', 'dateOfBirth', 'edad', 'age',
     'ciudad', 'city', 'telefonos', 'telefono', 'phones', 'phone',
     'perfiles', 'redes', 'redesSociales', 'redes_sociales', 'socialNetworks',
-    'profiles', 'profile'
+    'perfiles_sociales', 'profiles', 'profile'
 ]);
 
 const obtenerTelefonos = (persona) =>
@@ -129,7 +129,7 @@ const obtenerTelefonos = (persona) =>
 const obtenerPerfiles = (persona) =>
     comoLista(primerValor(persona, [
         'perfiles', 'redes', 'redesSociales', 'redes_sociales', 'socialNetworks',
-        'profiles', 'profile'
+        'perfiles_sociales', 'profiles', 'profile'
     ]));
 
 export class PdfGeneratorFactory {
@@ -250,8 +250,8 @@ const generarContenido = (documento, personas, correoSolicitante) => {
                     return;
                 }
                 linea(
-                    `${numero + 1}. Red: ${texto(primerValor(perfil, ['red', 'redSocial', 'network', 'socialNetwork']))}`
-                    + ` | Perfil: ${texto(primerValor(perfil, ['perfil', 'profile', 'url', 'usuario', 'username']))}`
+                    `${numero + 1}. Red: ${texto(primerValor(perfil, ['red', 'redSocial', 'red_social', 'network', 'socialNetwork']))}`
+                    + ` | Perfil: ${texto(primerValor(perfil, ['perfil', 'profile', 'url', 'url_perfil', 'usuario', 'username']))}`
                 );
             });
         }

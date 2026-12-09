@@ -4,9 +4,12 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import reportesRoutes from './routes/reportes.routes.js';
 
-const rutaEnv = resolve(process.cwd(), '.env');
+const rutaEnv = [
+    resolve(process.cwd(), '.env'),
+    resolve(process.cwd(), 'srv-reportes', '.env')
+].find(existsSync);
 
-if (existsSync(rutaEnv) && typeof process.loadEnvFile === 'function') {
+if (rutaEnv && typeof process.loadEnvFile === 'function') {
     process.loadEnvFile(rutaEnv);
 }
 
@@ -16,7 +19,16 @@ if (!process.env.JWT_SECRET) {
 
 const app = express();
 
-app.use(cors());
+const origenesPermitidos = (process.env.CORS_ORIGIN || '*')
+    .split(',')
+    .map((origen) => origen.trim())
+    .filter(Boolean);
+
+app.use(cors({
+    origin: origenesPermitidos.includes('*')
+        ? '*'
+        : (origen, callback) => callback(null, !origen || origenesPermitidos.includes(origen))
+}));
 app.use(express.json());
 
 app.get('/', (req, res) => {
@@ -46,9 +58,7 @@ app.use((error, req, res, next) => {
 
     res.status(status).json({
         error: status === 500 ? 'Error interno del servidor.' : error.message,
-        detalles: Array.isArray(error.detalles)
-            ? error.detalles
-            : (error.detalles ? [error.detalles] : [])
+        detalles: Array.isArray(error.detalles) ? error.detalles : []
     });
 });
 
