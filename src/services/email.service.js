@@ -23,7 +23,6 @@ export async function enviarCorreoVerificacion(datos) {
         {
             to_email: datos.correo,
             to_name: datos.nombre,
-            verification_url: datos.enlace,
             verification_code: datos.codigo
         },
         {

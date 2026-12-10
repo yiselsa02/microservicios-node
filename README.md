@@ -10,8 +10,9 @@ aleatorio, EmailJS y las credenciales de Google/Facebook que vayas a usar.
 Registra `GOOGLE_CALLBACK_URL` y `FACEBOOK_CALLBACK_URL` exactamente como
 URLs de redirección autorizadas en cada proveedor. `APP_REDIRECT_URL` es el
 destino al que vuelve la aplicación después del callback; recibe `?code=...`.
-El template de EmailJS recibe `to_email`, `to_name`, `verification_url` y
-`verification_code`.
+El template de EmailJS recibe `to_email`, `to_name` y `verification_code`.
+Muestra el código de 8 dígitos y elimina el enlace de verificación; el código
+vence en 15 minutos.
 
 Antes de iniciar el servicio, aplica el esquema:
 
