@@ -14,7 +14,7 @@ Requiere Node.js 20.12 o superior. Copie `.env.example` a `.env` y configure:
 | `JWT_SECRET` | Secreto compartido para verificar los JWT. |
 | `CORS_ORIGIN` | Lista de orígenes permitidos separados por coma; `*` habilita todos. |
 
-El servicio reenvía sin cambios el encabezado `Authorization` a `GET {GESTION_URL}/api/usuarios/reporte`, que responde personas activas con teléfonos y perfiles completos. En producción, la conexión debe usar HTTPS. Errores de conexión o timeout responden `503`; respuestas inválidas responden `502`.
+El servicio reenvía sin cambios el encabezado `Authorization` a `GET {GESTION_URL}/api/usuarios/reporte`, que responde personas activas con teléfonos y perfiles completos. En producción, la conexión debe usar HTTPS. Una configuración de gestión ausente o inválida, errores de conexión o timeout responden `503`; respuestas inválidas o rechazos del token por gestión responden `502` con detalles para diagnosticar la configuración.
 
 ## Ejecución
 

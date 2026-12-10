@@ -9,9 +9,9 @@ const obtenerTimeout = () => {
     const timeout = Number(process.env.GESTION_TIMEOUT_MS || 70000);
     if (!Number.isFinite(timeout) || timeout <= 0) {
         throw crearError(
-            'Configuración de tiempo de espera inválida.',
-            500,
-            'GESTION_TIMEOUT_MS debe ser un número mayor que cero.'
+            'El servicio de gestión no está configurado correctamente.',
+            503,
+            ['GESTION_TIMEOUT_MS debe ser un número mayor que cero.']
         );
     }
 
@@ -23,9 +23,9 @@ export const gestionHttpAdapter = {
         const baseUrl = process.env.GESTION_URL;
         if (!baseUrl) {
             throw crearError(
-                'No se encontró GESTION_URL.',
-                500,
-                'Configure la URL HTTPS del microservicio de gestión.'
+                'El servicio de gestión no está configurado.',
+                503,
+                ['Configure GESTION_URL en las variables del servicio de reportes.']
             );
         }
 
@@ -34,18 +34,18 @@ export const gestionHttpAdapter = {
             url = new URL('/api/usuarios/reporte', baseUrl);
         } catch {
             throw crearError(
-                'GESTION_URL no es válida.',
-                500,
-                'Configure una URL HTTPS absoluta para el servicio de gestión.'
+                'El servicio de gestión no está configurado correctamente.',
+                503,
+                ['GESTION_URL debe ser una URL absoluta válida.']
             );
         }
 
         const esLocal = ['localhost', '127.0.0.1', '::1'].includes(url.hostname);
         if (url.protocol !== 'https:' && !(esLocal && process.env.NODE_ENV !== 'production')) {
             throw crearError(
-                'La conexión con gestión debe usar HTTPS.',
-                500,
-                'GESTION_URL debe comenzar con https://.'
+                'El servicio de gestión no está configurado correctamente.',
+                503,
+                ['GESTION_URL debe usar HTTPS en producción.']
             );
         }
 
@@ -62,10 +62,15 @@ export const gestionHttpAdapter = {
 
             if (!respuesta.ok) {
                 const status = respuesta.status >= 500 ? 503 : 502;
+                const detalles = respuesta.status === 401 || respuesta.status === 403
+                    ? ['Verifique que JWT_SECRET coincida en autenticación, gestión y reportes.']
+                    : [`El servicio de gestión respondió con estado ${respuesta.status}.`];
                 throw crearError(
-                    'No fue posible obtener personas desde gestión.',
+                    respuesta.status === 401 || respuesta.status === 403
+                        ? 'Gestión rechazó el token reenviado.'
+                        : 'No fue posible obtener personas desde gestión.',
                     status,
-                    `El servicio de gestión respondió con estado ${respuesta.status}.`
+                    detalles
                 );
             }
 
@@ -76,7 +81,7 @@ export const gestionHttpAdapter = {
                 throw crearError(
                     'La respuesta de gestión no es válida.',
                     502,
-                    'El servicio de gestión no devolvió JSON válido.'
+                    ['El servicio de gestión no devolvió JSON válido.']
                 );
             }
 
@@ -88,7 +93,7 @@ export const gestionHttpAdapter = {
                 throw crearError(
                     'La respuesta de gestión no es válida.',
                     502,
-                    'Se esperaba una lista de personas en la respuesta.'
+                    ['Se esperaba una lista de personas en la respuesta.']
                 );
             }
 
@@ -98,7 +103,7 @@ export const gestionHttpAdapter = {
                 throw crearError(
                     'El servicio de gestión no respondió a tiempo.',
                     503,
-                    `La solicitud superó el límite de ${timeout} ms.`
+                    [`La solicitud superó el límite de ${timeout} ms.`]
                 );
             }
 
@@ -109,7 +114,7 @@ export const gestionHttpAdapter = {
             throw crearError(
                 'No fue posible conectarse con gestión.',
                 503,
-                'Verifique que GESTION_URL sea accesible y que gestión esté activo.'
+                ['Verifique que GESTION_URL sea accesible y que gestión esté activo.']
             );
         } finally {
             clearTimeout(temporizador);
