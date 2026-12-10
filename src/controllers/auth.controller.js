@@ -37,6 +37,7 @@ import {
     intercambiarCodigoGoogle,
     intercambiarCodigoFacebook
 } from '../services/oauth.service.js';
+import { obtenerDestinoOAuth } from '../services/oauth-redirect.service.js';
 
 // GENERAR HASH SHA-256
 function generarHash(valor) {
@@ -422,11 +423,25 @@ async function procesarOAuth(datos, proveedor) {
 // INICIAR EL PROCESO OAUTH
 async function iniciarOAuth(proveedor, req, res) {
     try {
+        const redirectUri = obtenerDestinoOAuth(req.query.redirect_uri);
+
+        if (!redirectUri) {
+            return res.status(400).json({
+                error: 'La URL de retorno no está permitida.',
+                detalles: ['Configure APP_REDIRECT_URIS con los destinos válidos.']
+            });
+        }
+
         const estado = randomBytes(32).toString('hex');
         const estadoHash = generarHash(estado);
         const expiracion = new Date(Date.now() + 10 * 60 * 1000);
 
-        await guardarEstadoOAuth(proveedor, estadoHash, expiracion);
+        await guardarEstadoOAuth(
+            proveedor,
+            estadoHash,
+            expiracion,
+            req.query.redirect_uri === undefined ? null : redirectUri
+        );
 
         const url = estrategiasOAuth[proveedor].url(estado);
 
@@ -451,7 +466,15 @@ export async function iniciarFacebook(req, res) {
 }
 
 // PROCESAR EL CALLBACK DE GOOGLE O FACEBOOK
+function redirigirErrorOAuth(res, redirectUri, error) {
+    const destino = new URL(redirectUri);
+    destino.searchParams.set('error', error);
+    return res.redirect(destino.toString());
+}
+
 async function callbackOAuth(proveedor, req, res) {
+    let redirectUri = null;
+
     try {
         const { code, state, error: errorProveedor } = req.query;
 
@@ -474,7 +497,13 @@ async function callbackOAuth(proveedor, req, res) {
             });
         }
 
+        redirectUri = estadoValido.redirect_uri;
+
         if (errorProveedor) {
+            if (redirectUri) {
+                return redirigirErrorOAuth(res, redirectUri, 'cancelled');
+            }
+
             return res.status(400).json({
                 error: 'El proveedor rechazó la autenticación.',
                 detalles: []
@@ -499,18 +528,17 @@ async function callbackOAuth(proveedor, req, res) {
 
         await guardarCodigoOAuth(usuario.id, codigoHash, expiracion);
 
-        const baseUrl = (
-            process.env.API_URL || 'http://localhost:3001'
-        ).replace(/\/$/, '');
-
-        const destino = process.env.APP_REDIRECT_URL?.trim() ||
-            `${baseUrl}/api/auth/oauth/resultado`;
+        const destino = redirectUri || obtenerDestinoOAuth(undefined);
         const urlDestino = new URL(destino);
         urlDestino.searchParams.set('code', codigo);
         return res.redirect(urlDestino.toString());
 
     } catch (error) {
         console.error(`Callback OAuth ${proveedor}:`, error.message);
+
+        if (redirectUri) {
+            return redirigirErrorOAuth(res, redirectUri, 'oauth_failed');
+        }
 
         return res.status(error.status || 502).json({
             error: error.status ? error.message : 'No se pudo completar la autenticación.',

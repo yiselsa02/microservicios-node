@@ -9,8 +9,13 @@ Copia `.env.example` a `.env` y configura `DATABASE_URL`, un `JWT_SECRET`
 aleatorio, EmailJS y las credenciales de Google/Facebook que vayas a usar.
 Configura `ADMIN_EMAIL` con el correo que puede administrar las cuentas.
 Registra `GOOGLE_CALLBACK_URL` y `FACEBOOK_CALLBACK_URL` exactamente como
-URLs de redirección autorizadas en cada proveedor. `APP_REDIRECT_URL` es el
-destino al que vuelve la aplicación después del callback; recibe `?code=...`.
+URLs de redirección autorizadas en cada proveedor. `APP_REDIRECT_URL` conserva
+el destino predeterminado para clientes anteriores. Para retornar a la app,
+configura `APP_REDIRECT_URIS` como lista separada por comas con los destinos
+exactos autorizados, incluyendo el puerto que utilice Expo en Web, y
+`misproductos://oauth-callback` para una compilación nativa. El cliente envía uno de esos destinos al
+iniciar OAuth; el callback vuelve allí con un código temporal de un solo uso.
+En producción web usa únicamente la URL HTTPS publicada de la aplicación.
 El template de EmailJS recibe `to_email`, `to_name` y `verification_code`.
 Muestra el código de 8 dígitos y elimina el enlace de verificación; el código
 vence en 15 minutos.

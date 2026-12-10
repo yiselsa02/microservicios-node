@@ -252,10 +252,16 @@ export async function desactivarUsuario(id) {
     return resultado[0] || null;
 }
 
-export async function guardarEstadoOAuth(proveedor, estadoHash, expiracion) {
+export async function guardarEstadoOAuth(
+    proveedor,
+    estadoHash,
+    expiracion,
+    redirectUri = null
+) {
     const resultado = await sql`
-        INSERT INTO authentication.oauth_estado (proveedor, estado_hash, expiracion)
-        VALUES (${proveedor}, ${estadoHash}, ${expiracion})
+        INSERT INTO authentication.oauth_estado
+            (proveedor, estado_hash, expiracion, redirect_uri)
+        VALUES (${proveedor}, ${estadoHash}, ${expiracion}, ${redirectUri})
         RETURNING id
     `;
     return resultado[0];
@@ -267,7 +273,7 @@ export async function consumirEstadoOAuth(proveedor, estadoHash) {
         WHERE proveedor = ${proveedor}
           AND estado_hash = ${estadoHash}
           AND expiracion > NOW()
-        RETURNING id
+        RETURNING id, redirect_uri
     `;
     return resultado[0] || null;
 }

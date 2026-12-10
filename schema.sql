@@ -54,8 +54,11 @@ CREATE TABLE IF NOT EXISTS authentication.oauth_estado (
     id BIGSERIAL PRIMARY KEY,
     proveedor VARCHAR(20) NOT NULL,
     estado_hash CHAR(64) NOT NULL UNIQUE,
-    expiracion TIMESTAMPTZ NOT NULL
+    expiracion TIMESTAMPTZ NOT NULL,
+    redirect_uri TEXT
 );
+ALTER TABLE authentication.oauth_estado
+    ADD COLUMN IF NOT EXISTS redirect_uri TEXT;
 CREATE INDEX IF NOT EXISTS oauth_estado_expiracion_idx
     ON authentication.oauth_estado (expiracion);
 
