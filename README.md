@@ -7,6 +7,7 @@ instala dependencias con `npm install` y ejecuta `npm start`.
 
 Copia `.env.example` a `.env` y configura `DATABASE_URL`, un `JWT_SECRET`
 aleatorio, EmailJS y las credenciales de Google/Facebook que vayas a usar.
+Configura `ADMIN_EMAIL` con el correo que puede administrar las cuentas.
 Registra `GOOGLE_CALLBACK_URL` y `FACEBOOK_CALLBACK_URL` exactamente como
 URLs de redirección autorizadas en cada proveedor. `APP_REDIRECT_URL` es el
 destino al que vuelve la aplicación después del callback; recibe `?code=...`.
@@ -35,6 +36,11 @@ psql $env:DATABASE_URL -f schema.sql
   Intercambia el código temporal de retorno con
   `POST /api/auth/oauth/token` y `{ "codigo": "..." }` para recibir el JWT.
 - `GET /api/auth/perfil`: perfil protegido con `Authorization: Bearer <JWT>`.
+- `GET /api/auth/usuarios`: lista las cuentas registradas para cualquier usuario autenticado.
+- `PATCH /api/auth/usuarios/:id` con `{ "nombre" }` y
+  `DELETE /api/auth/usuarios/:id`: edición del nombre y desactivación de
+  acceso, exclusivas de `ADMIN_EMAIL`. La desactivación conserva los datos y
+  relaciones de gestión.
 
 El flujo aplica Strategy para autenticación local y proveedores OAuth, Chain of
 Responsibility para validar entradas y Repository para persistencia PostgreSQL.

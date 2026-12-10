@@ -6,6 +6,9 @@ import {
     buscarPorCorreo,
     buscarPorId,
     buscarPorProveedor,
+    listarUsuarios,
+    actualizarNombreUsuario,
+    desactivarUsuario,
     crearUsuario,
     guardarTokenVerificacion,
     verificarCorreo,
@@ -62,7 +65,7 @@ const estrategiaLoginLocal = {
         const hashComparacion = usuario?.contrasena ||
             await hashContrasenaInexistente;
         const valido = await bcrypt.compare(contrasena, hashComparacion);
-        return valido ? usuario : null;
+        return valido && usuario?.activo !== false ? usuario : null;
     }
 };
 
@@ -381,12 +384,22 @@ async function procesarOAuth(datos, proveedor) {
     );
 
     if (usuario) {
+        if (usuario.activo === false) {
+            const error = new Error('La cuenta está desactivada.');
+            error.status = 403;
+            throw error;
+        }
         return usuario;
     }
 
     const existente = await buscarPorCorreo(datos.correo);
 
     if (existente) {
+        if (existente.activo === false) {
+            const error = new Error('La cuenta está desactivada.');
+            error.status = 403;
+            throw error;
+        }
         usuario = await vincularProveedorPorCorreo({
             correo: datos.correo,
             proveedor,
@@ -598,6 +611,90 @@ export async function obtenerPerfil(req, res) {
 
         return res.status(500).json({
             error: 'No se pudo consultar el perfil.',
+            detalles: []
+        });
+    }
+}
+
+export async function listarCuentas(req, res) {
+    try {
+        const usuarios = await listarUsuarios();
+        return res.status(200).json({ usuarios });
+    } catch (error) {
+        console.error('Listado de cuentas:', error.message);
+        return res.status(500).json({
+            error: 'No se pudieron consultar las cuentas.',
+            detalles: []
+        });
+    }
+}
+
+export async function modificarCuenta(req, res) {
+    const nombre = req.body?.nombre;
+    if (typeof nombre !== 'string' || !nombre.trim() || nombre.trim().length > 100) {
+        return res.status(400).json({
+            error: 'El nombre es obligatorio y debe tener hasta 100 caracteres.',
+            detalles: []
+        });
+    }
+    if (!/^[1-9]\d*$/.test(String(req.params.id))) {
+        return res.status(400).json({
+            error: 'El ID de cuenta debe ser un entero positivo.',
+            detalles: []
+        });
+    }
+
+    try {
+        const usuario = await actualizarNombreUsuario(req.params.id, nombre);
+        if (!usuario) {
+            return res.status(404).json({
+                error: 'Cuenta no encontrada o desactivada.',
+                detalles: []
+            });
+        }
+        return res.status(200).json({
+            mensaje: 'Cuenta actualizada correctamente.',
+            usuario
+        });
+    } catch (error) {
+        console.error('Actualización de cuenta:', error.message);
+        return res.status(500).json({
+            error: 'No se pudo actualizar la cuenta.',
+            detalles: []
+        });
+    }
+}
+
+export async function desactivarCuenta(req, res) {
+    if (!/^[1-9]\d*$/.test(String(req.params.id))) {
+        return res.status(400).json({
+            error: 'El ID de cuenta debe ser un entero positivo.',
+            detalles: []
+        });
+    }
+    if (String(req.params.id) === String(req.usuario.id)) {
+        return res.status(409).json({
+            error: 'No puedes desactivar tu propia cuenta de administrador.',
+            detalles: []
+        });
+    }
+
+    try {
+        const usuario = await desactivarUsuario(req.params.id);
+        if (!usuario) {
+            return res.status(404).json({
+                error: 'Cuenta no encontrada o ya desactivada.',
+                detalles: []
+            });
+        }
+        return res.status(200).json({
+            mensaje: 'Acceso desactivado; los datos de la persona se conservaron.',
+            usuario
+        });
+    } catch (error) {
+        console.error('Desactivación de cuenta:', error.message);
+        return res.status(500).json({
+            error: 'No se pudo desactivar la cuenta.',
             detalles: []
         });
     }

@@ -3,7 +3,7 @@ import sql from '../config/database.js';
 export async function buscarPorCorreo(correo) {
     const resultado = await sql`
         SELECT id, nombre, correo, contrasena, proveedor,
-               correo_verificado, creado_en
+               correo_verificado, activo, creado_en
         FROM authentication.usuario
         WHERE LOWER(correo) = LOWER(${correo})
         LIMIT 1
@@ -13,9 +13,10 @@ export async function buscarPorCorreo(correo) {
 
 export async function buscarPorId(id) {
     const resultado = await sql`
-        SELECT id, nombre, correo, proveedor, correo_verificado, creado_en
+        SELECT id, nombre, correo, proveedor, correo_verificado, activo, creado_en
         FROM authentication.usuario
         WHERE id::text = ${String(id)}
+          AND activo = TRUE
         LIMIT 1
     `;
     return resultado[0] || null;
@@ -26,7 +27,7 @@ export async function crearUsuario(datos) {
         INSERT INTO authentication.usuario
             (nombre, correo, contrasena, proveedor, correo_verificado)
         VALUES (${datos.nombre}, ${datos.correo}, ${datos.contrasena}, 'local', FALSE)
-        RETURNING id, nombre, correo, proveedor, correo_verificado, creado_en
+        RETURNING id, nombre, correo, proveedor, correo_verificado, activo, creado_en
     `;
     return resultado[0];
 }
@@ -127,7 +128,7 @@ export async function verificarCorreoConCodigo(id, codigoHash) {
 export async function buscarPorProveedor(proveedor, proveedorId) {
     const resultado = await sql`
         SELECT u.id, u.nombre, u.correo, u.proveedor,
-               u.correo_verificado, u.creado_en
+               u.correo_verificado, u.activo, u.creado_en
         FROM authentication.usuario u
         INNER JOIN authentication.usuario_proveedor up
             ON up.usuario_id::text = u.id::text
@@ -139,7 +140,7 @@ export async function buscarPorProveedor(proveedor, proveedorId) {
 
     // Soporta cuentas OAuth guardadas antes de introducir usuario_proveedor.
     const anterior = await sql`
-        SELECT id, nombre, correo, proveedor, correo_verificado, creado_en
+        SELECT id, nombre, correo, proveedor, correo_verificado, activo, creado_en
         FROM authentication.usuario
         WHERE proveedor = ${proveedor} AND proveedor_id = ${proveedorId}
         LIMIT 1
@@ -155,7 +156,7 @@ export async function crearUsuarioOAuth(datos) {
                  contrasena)
             VALUES (${datos.nombre}, ${datos.correo}, ${datos.proveedor},
                     ${datos.proveedorId}, TRUE, NULL)
-            RETURNING id, nombre, correo, proveedor, correo_verificado, creado_en
+            RETURNING id, nombre, correo, proveedor, correo_verificado, activo, creado_en
         `;
         const usuario = resultado[0];
         await tx`
@@ -170,9 +171,10 @@ export async function crearUsuarioOAuth(datos) {
 export async function vincularProveedorPorCorreo(datos) {
     return sql.begin(async (tx) => {
         const encontrados = await tx`
-            SELECT id, nombre, correo, proveedor, correo_verificado, creado_en
+            SELECT id, nombre, correo, proveedor, correo_verificado, activo, creado_en
             FROM authentication.usuario
             WHERE LOWER(correo) = LOWER(${datos.correo})
+              AND activo = TRUE
             LIMIT 1
             FOR UPDATE
         `;
@@ -213,6 +215,41 @@ export async function vincularProveedorPorCorreo(datos) {
         `;
         return { ...usuario, correo_verificado: true };
     });
+}
+
+export async function listarUsuarios() {
+    return sql`
+        SELECT id, nombre, correo, proveedor, correo_verificado, activo,
+               creado_en, actualizado_en
+        FROM authentication.usuario
+        ORDER BY creado_en DESC, id DESC
+    `;
+}
+
+export async function actualizarNombreUsuario(id, nombre) {
+    const resultado = await sql`
+        UPDATE authentication.usuario
+        SET nombre = ${nombre.trim()},
+            actualizado_en = NOW()
+        WHERE id::text = ${String(id)}
+          AND activo = TRUE
+        RETURNING id, nombre, correo, proveedor, correo_verificado, activo,
+                  creado_en, actualizado_en
+    `;
+    return resultado[0] || null;
+}
+
+export async function desactivarUsuario(id) {
+    const resultado = await sql`
+        UPDATE authentication.usuario
+        SET activo = FALSE,
+            actualizado_en = NOW()
+        WHERE id::text = ${String(id)}
+          AND activo = TRUE
+        RETURNING id, nombre, correo, proveedor, correo_verificado, activo,
+                  creado_en, actualizado_en
+    `;
+    return resultado[0] || null;
 }
 
 export async function guardarEstadoOAuth(proveedor, estadoHash, expiracion) {

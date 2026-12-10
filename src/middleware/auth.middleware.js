@@ -1,6 +1,7 @@
 ﻿import jwt from 'jsonwebtoken';
+import { buscarPorId } from '../repositories/usuario.repository.js';
 
-export function verificarToken(req, res, next) {
+export async function verificarToken(req, res, next) {
     const encabezado = req.headers.authorization;
 
     if (!encabezado || !encabezado.startsWith('Bearer ')) {
@@ -19,9 +20,22 @@ export function verificarToken(req, res, next) {
             process.env.JWT_SECRET
         );
 
-        next();
+        const usuario = await buscarPorId(req.usuario.id);
+        if (!usuario) {
+            return res.status(401).json({
+                error: 'La cuenta no existe o está desactivada.',
+                detalles: []
+            });
+        }
+
+        req.usuario = usuario;
+        return next();
 
     } catch (error) {
+        if (!['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'].includes(error.name) &&
+            error.message !== 'JWT_SECRET no está configurada.') {
+            return next(error);
+        }
         return res.status(401).json({
             error: 'El token es inválido o ha expirado.',
             detalles: []

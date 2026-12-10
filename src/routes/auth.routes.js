@@ -12,10 +12,14 @@ import {
     callbackFacebook,
     resultadoOAuth,
     intercambiarCodigoOAuth,
-    obtenerPerfil
+    obtenerPerfil,
+    listarCuentas,
+    modificarCuenta,
+    desactivarCuenta
 } from '../controllers/auth.controller.js';
 
 import { verificarToken } from '../middleware/auth.middleware.js';
+import { verificarAdministrador } from '../middleware/admin.middleware.js';
 
 const router = Router();
 
@@ -40,5 +44,8 @@ router.post('/oauth/token', intercambiarCodigoOAuth);
 
 // Perfil protegido
 router.get('/perfil', verificarToken, obtenerPerfil);
+router.get('/usuarios', verificarToken, listarCuentas);
+router.patch('/usuarios/:id', verificarToken, verificarAdministrador, modificarCuenta);
+router.delete('/usuarios/:id', verificarToken, verificarAdministrador, desactivarCuenta);
 
 export default router;
