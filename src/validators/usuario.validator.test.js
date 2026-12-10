@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validarUsuario } from './usuario.validator.js';
+import { validarUsuario, validarVinculo } from './usuario.validator.js';
 
 const personaValida = {
     nombres: 'Yisel',
@@ -22,4 +22,14 @@ test('rechaza un ID de cuenta vinculado que no sea positivo', () => {
         ...personaValida,
         auth_usuario_id: '0'
     }).includes('El ID de cuenta debe ser un entero positivo.'));
+});
+
+test('el vínculo acepta una cuenta positiva o null para desvincular', () => {
+    assert.deepEqual(validarVinculo({ auth_usuario_id: '12' }), []);
+    assert.deepEqual(validarVinculo({ auth_usuario_id: null }), []);
+});
+
+test('el vínculo rechaza un ID inválido o ausente', () => {
+    assert.ok(validarVinculo({ auth_usuario_id: 0 }).length > 0);
+    assert.ok(validarVinculo({}).length > 0);
 });

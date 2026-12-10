@@ -143,6 +143,28 @@ export async function obtenerPorCuenta(authUsuarioId) {
     return usuarios.length ? serializarPersona(usuarios[0]) : null;
 }
 
+export async function actualizarVinculo(id, authUsuarioId) {
+    const usuarios = await sql`
+        UPDATE personal_management.usuario
+        SET
+            auth_usuario_id = ${authUsuarioId},
+            actualizado_en = CURRENT_TIMESTAMP
+        WHERE id = ${id}
+          AND estado = 1
+        RETURNING
+            id,
+            auth_usuario_id,
+            nombres,
+            apellidos,
+            fecha_nacimiento,
+            EXTRACT(YEAR FROM AGE(CURRENT_DATE, fecha_nacimiento))::INTEGER AS edad,
+            ciudad,
+            estado
+    `;
+
+    return usuarios.length ? serializarPersona(usuarios[0]) : null;
+}
+
 // Registrar una persona
 export async function crearUsuario(datos) {
     const {
@@ -224,6 +246,7 @@ export async function eliminarUsuario(id) {
         UPDATE personal_management.usuario
         SET
             estado = 0,
+            auth_usuario_id = NULL,
             actualizado_en = CURRENT_TIMESTAMP
         WHERE id = ${id}
         AND estado = 1

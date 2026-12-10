@@ -76,3 +76,23 @@ export function validarUsuario(datos) {
 
     return errores;
 }
+
+export function validarVinculo(datos) {
+    if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+        return ['El cuerpo de la solicitud debe ser un objeto JSON.'];
+    }
+
+    if (!Object.prototype.hasOwnProperty.call(datos, 'auth_usuario_id')) {
+        return ['Debe indicar el ID de cuenta o null para desvincular.'];
+    }
+
+    const { auth_usuario_id } = datos;
+    if (
+        auth_usuario_id !== null &&
+        !/^[1-9]\d*$/.test(String(auth_usuario_id))
+    ) {
+        return ['El ID de cuenta debe ser un entero positivo o null.'];
+    }
+
+    return [];
+}

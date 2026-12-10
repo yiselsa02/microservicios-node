@@ -8,7 +8,8 @@ import {
     consultarUsuario,
     registrarUsuario,
     modificarUsuario,
-    borrarUsuario
+    borrarUsuario,
+    actualizarVinculoPersona
 } from '../controllers/usuario.controller.js';
 import { verificarAdministrador } from '../middleware/admin.middleware.js';
 
@@ -24,6 +25,9 @@ router.get('/:id', consultarUsuario);
 
 // POST /api/usuarios
 router.post('/', verificarAdministrador, registrarUsuario);
+
+// PATCH /api/usuarios/:id/vinculo
+router.patch('/:id/vinculo', verificarAdministrador, actualizarVinculoPersona);
 
 // PUT /api/usuarios/:id
 router.put('/:id', verificarAdministrador, modificarUsuario);
