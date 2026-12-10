@@ -10,8 +10,17 @@ export function validarUsuario(datos) {
         nombres,
         apellidos,
         fecha_nacimiento,
-        ciudad
+        ciudad,
+        auth_usuario_id
     } = datos;
+
+    if (
+        auth_usuario_id !== undefined &&
+        auth_usuario_id !== null &&
+        !/^[1-9]\d*$/.test(String(auth_usuario_id))
+    ) {
+        errores.push('El ID de cuenta debe ser un entero positivo.');
+    }
 
     // Validar nombres
     if (

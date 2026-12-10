@@ -12,7 +12,7 @@ npm install
 npm start
 ```
 
-Configure `PORT` (3000), `DATABASE_URL` (pooler Supabase con SSL) y `JWT_SECRET`. El JWT_SECRET debe coincidir con el del microservicio de autenticación. No comparta ni suba `.env`.
+Configure `PORT` (3000), `DATABASE_URL` (pooler Supabase con SSL), `JWT_SECRET` y `ADMIN_EMAIL`. El `JWT_SECRET` debe coincidir con el del microservicio de autenticación. Las operaciones que modifican datos requieren el correo configurado como administrador; las consultas siguen disponibles para cualquier usuario autenticado. No comparta ni suba `.env`.
 
 Para inicializar el esquema, ejecute [schema.sql](./schema.sql) en PostgreSQL.
 
@@ -26,6 +26,7 @@ Todas las rutas `/api/*` requieren `Authorization: Bearer <JWT>`.
 | GET | `/api/usuarios` | Lista personas activas |
 | GET | `/api/usuarios/:id` | Persona con teléfonos y perfiles |
 | GET | `/api/usuarios/reporte` | Personas activas con teléfonos (incluye inactivos) y perfiles |
+| GET | `/api/usuarios/por-cuenta/:authUsuarioId` | Persona vinculada a una cuenta de autenticación |
 | POST | `/api/usuarios` | Crea una persona |
 | PUT/DELETE | `/api/usuarios/:id` | Actualiza o elimina lógicamente |
 | GET/POST/PUT/DELETE | `/api/telefonos` | CRUD de teléfonos |

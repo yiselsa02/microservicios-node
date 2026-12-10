@@ -12,6 +12,7 @@ export async function obtenerTodos() {
     const usuarios = await sql`
         SELECT
             id,
+            auth_usuario_id,
             nombres,
             apellidos,
             fecha_nacimiento,
@@ -31,6 +32,7 @@ export async function obtenerTodosParaReporte() {
     const usuarios = await sql`
         SELECT
             u.id,
+            u.auth_usuario_id,
             u.nombres,
             u.apellidos,
             u.fecha_nacimiento,
@@ -74,6 +76,7 @@ export async function obtenerPorId(id) {
     const usuarios = await sql`
         SELECT
             u.id,
+            u.auth_usuario_id,
             u.nombres,
             u.apellidos,
             u.fecha_nacimiento,
@@ -120,13 +123,34 @@ export async function obtenerPorId(id) {
     };
 }
 
+export async function obtenerPorCuenta(authUsuarioId) {
+    const usuarios = await sql`
+        SELECT
+            u.id,
+            u.auth_usuario_id,
+            u.nombres,
+            u.apellidos,
+            u.fecha_nacimiento,
+            EXTRACT(YEAR FROM AGE(CURRENT_DATE, u.fecha_nacimiento))::INTEGER AS edad,
+            u.ciudad,
+            u.estado
+        FROM personal_management.usuario u
+        WHERE u.auth_usuario_id = ${authUsuarioId}
+          AND u.estado = 1
+        LIMIT 1
+    `;
+
+    return usuarios.length ? serializarPersona(usuarios[0]) : null;
+}
+
 // Registrar una persona
 export async function crearUsuario(datos) {
     const {
         nombres,
         apellidos,
         fecha_nacimiento,
-        ciudad
+        ciudad,
+        auth_usuario_id = null
     } = datos;
 
     const usuarios = await sql`
@@ -134,13 +158,15 @@ export async function crearUsuario(datos) {
             nombres,
             apellidos,
             fecha_nacimiento,
-            ciudad
+            ciudad,
+            auth_usuario_id
         )
         VALUES (
             ${nombres.trim()},
             ${apellidos.trim()},
             ${fecha_nacimiento},
-            ${ciudad.trim()}
+            ${ciudad.trim()},
+            ${auth_usuario_id}
         )
         RETURNING
             id,
@@ -149,7 +175,8 @@ export async function crearUsuario(datos) {
             fecha_nacimiento,
             EXTRACT(YEAR FROM AGE(CURRENT_DATE, fecha_nacimiento))::INTEGER AS edad,
             ciudad,
-            estado
+            estado,
+            auth_usuario_id
     `;
 
     return serializarPersona(usuarios[0]);

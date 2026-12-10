@@ -3,6 +3,7 @@ import {
     obtenerTodos,
     obtenerTodosParaReporte,
     obtenerPorId,
+    obtenerPorCuenta,
     crearUsuario,
     actualizarUsuario,
     eliminarUsuario
@@ -57,6 +58,31 @@ export async function consultarUsuario(req, res, next) {
 
     } catch (error) {
         next(error);
+    }
+}
+
+export async function consultarPersonaPorCuenta(req, res, next) {
+    try {
+        const { authUsuarioId } = req.params;
+
+        if (!/^[1-9]\d*$/.test(String(authUsuarioId))) {
+            return res.status(400).json({
+                error: 'El ID de cuenta debe ser un entero positivo.',
+                detalles: []
+            });
+        }
+
+        const usuario = await obtenerPorCuenta(authUsuarioId);
+        if (!usuario) {
+            return res.status(404).json({
+                error: 'No hay una persona vinculada a esta cuenta.',
+                detalles: []
+            });
+        }
+
+        return res.status(200).json(usuario);
+    } catch (error) {
+        return next(error);
     }
 }
 

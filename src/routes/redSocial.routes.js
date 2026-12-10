@@ -8,13 +8,14 @@ import {
     modificarRedSocial,
     borrarRedSocial
 } from '../controllers/redSocial.controller.js';
+import { verificarAdministrador } from '../middleware/admin.middleware.js';
 
 const router = Router();
 
 router.get('/', listarRedesSociales);
 router.get('/:id', consultarRedSocial);
-router.post('/', registrarRedSocial);
-router.put('/:id', modificarRedSocial);
-router.delete('/:id', borrarRedSocial);
+router.post('/', verificarAdministrador, registrarRedSocial);
+router.put('/:id', verificarAdministrador, modificarRedSocial);
+router.delete('/:id', verificarAdministrador, borrarRedSocial);
 
 export default router;

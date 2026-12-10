@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS personal_management.usuario (
     apellidos VARCHAR(100) NOT NULL,
     fecha_nacimiento DATE NOT NULL,
     ciudad VARCHAR(100) NOT NULL,
+    auth_usuario_id BIGINT,
     estado SMALLINT NOT NULL DEFAULT 1,
     creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -19,6 +20,13 @@ CREATE TABLE IF NOT EXISTS personal_management.usuario (
     CONSTRAINT chk_usuario_estado
         CHECK (estado IN (0, 1))
 );
+
+ALTER TABLE personal_management.usuario
+    ADD COLUMN IF NOT EXISTS auth_usuario_id BIGINT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_usuario_auth_usuario_id_unique
+    ON personal_management.usuario(auth_usuario_id)
+    WHERE auth_usuario_id IS NOT NULL;
 
 -- Tabla de teléfonos
 CREATE TABLE IF NOT EXISTS personal_management.telefono (
