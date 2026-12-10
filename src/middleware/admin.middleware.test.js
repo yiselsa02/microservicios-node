@@ -32,7 +32,7 @@ test('falla de forma cerrada si no se configura ADMIN_EMAIL', () => {
     const res = respuestaFalsa();
     let continuo = false;
 
-    verificarAdministrador({ usuario: { correo: 'admin@example.com' } }, res, () => {
+    verificarAdministrador({ usuarioAutenticado: { correo: 'admin@example.com' } }, res, () => {
         continuo = true;
     });
 
@@ -45,7 +45,7 @@ test('rechaza cuentas que no son la administradora', () => {
     const res = respuestaFalsa();
     let continuo = false;
 
-    verificarAdministrador({ usuario: { correo: 'otra@example.com' } }, res, () => {
+    verificarAdministrador({ usuarioAutenticado: { correo: 'otra@example.com' } }, res, () => {
         continuo = true;
     });
 
@@ -58,7 +58,7 @@ test('acepta el correo administrador sin distinguir mayúsculas', () => {
     let continuo = false;
 
     verificarAdministrador(
-        { usuario: { correo: 'ADMIN@example.com' } },
+        { usuarioAutenticado: { correo: 'ADMIN@example.com' } },
         respuestaFalsa(),
         () => {
             continuo = true;

@@ -1,6 +1,6 @@
 export function verificarAdministrador(req, res, next) {
     const correoAdministrador = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    const correoUsuario = req.usuario?.correo?.trim().toLowerCase();
+    const correoUsuario = req.usuarioAutenticado?.correo?.trim().toLowerCase();
 
     if (!correoAdministrador) {
         return res.status(503).json({
