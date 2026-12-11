@@ -15,7 +15,8 @@ import {
     obtenerPerfil,
     listarCuentas,
     modificarCuenta,
-    desactivarCuenta
+    desactivarCuenta,
+    reactivarCuenta
 } from '../controllers/auth.controller.js';
 
 import { verificarToken } from '../middleware/auth.middleware.js';
@@ -47,5 +48,6 @@ router.get('/perfil', verificarToken, obtenerPerfil);
 router.get('/usuarios', verificarToken, listarCuentas);
 router.patch('/usuarios/:id', verificarToken, verificarAdministrador, modificarCuenta);
 router.delete('/usuarios/:id', verificarToken, verificarAdministrador, desactivarCuenta);
+router.patch('/usuarios/:id/activar', verificarToken, verificarAdministrador, reactivarCuenta);
 
 export default router;

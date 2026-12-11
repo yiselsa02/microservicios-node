@@ -9,6 +9,7 @@ import {
     listarUsuarios,
     actualizarNombreUsuario,
     desactivarUsuario,
+    reactivarUsuario,
     crearUsuario,
     guardarTokenVerificacion,
     verificarCorreo,
@@ -723,6 +724,35 @@ export async function desactivarCuenta(req, res) {
         console.error('Desactivación de cuenta:', error.message);
         return res.status(500).json({
             error: 'No se pudo desactivar la cuenta.',
+            detalles: []
+        });
+    }
+}
+
+export async function reactivarCuenta(req, res) {
+    if (!/^[1-9]\d*$/.test(String(req.params.id))) {
+        return res.status(400).json({
+            error: 'El ID de cuenta debe ser un entero positivo.',
+            detalles: []
+        });
+    }
+
+    try {
+        const usuario = await reactivarUsuario(req.params.id);
+        if (!usuario) {
+            return res.status(404).json({
+                error: 'Cuenta no encontrada o ya activa.',
+                detalles: []
+            });
+        }
+        return res.status(200).json({
+            mensaje: 'Acceso activado correctamente.',
+            usuario
+        });
+    } catch (error) {
+        console.error('Reactivación de cuenta:', error.message);
+        return res.status(500).json({
+            error: 'No se pudo activar la cuenta.',
             detalles: []
         });
     }

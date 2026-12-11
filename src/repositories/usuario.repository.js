@@ -252,6 +252,19 @@ export async function desactivarUsuario(id) {
     return resultado[0] || null;
 }
 
+export async function reactivarUsuario(id) {
+    const resultado = await sql`
+        UPDATE authentication.usuario
+        SET activo = TRUE,
+            actualizado_en = NOW()
+        WHERE id::text = ${String(id)}
+          AND activo = FALSE
+        RETURNING id, nombre, correo, proveedor, correo_verificado, activo,
+                  creado_en, actualizado_en
+    `;
+    return resultado[0] || null;
+}
+
 export async function guardarEstadoOAuth(
     proveedor,
     estadoHash,
